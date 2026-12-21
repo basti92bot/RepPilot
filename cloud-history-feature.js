@@ -1,5 +1,5 @@
 (() => {
-  const VERSION = "11.8.64";
+  const VERSION = "11.8.139";
   const HISTORY_KEY = "reppilot-history-v11";
   const SYNC_KEY = "reppilot-cloud-history-sync-v1";
   let syncing = false;
@@ -141,27 +141,33 @@
     return merged;
   }
 
-  async function fetchCloudRows(client,userId) {
-    const [{data:workouts,error:workoutError},{data:runs,error:runError}] = await Promise.all([
-      client.from("workouts").select("id,title,started_at,finished_at,total_volume").eq("user_id",userId).order("started_at",{ascending:true}).limit(500),
-      client.from("runs").select("id,run_type,started_at,finished_at,distance_km,duration_seconds,pace_seconds_per_km").eq("user_id",userId).order("started_at",{ascending:true}).limit(500)
-    ]);
-    if (workoutError) throw workoutError;
-    if (runError) throw runError;
-
-    const workoutIds = (workouts || []).map(w => w.id);
-    let exercises = [], sets = [];
-    if (workoutIds.length) {
-      const {data,error} = await client.from("workout_exercises").select("id,workout_id,exercise_name,position").in("workout_id",workoutIds).order("position",{ascending:true});
+  const PAGE_SIZE = 200;
+  async function fetchAll(makeQuery) {
+    const rows = [];
+    for (let offset=0;;) {
+      const {data,error} = await makeQuery().range(offset,offset+PAGE_SIZE-1);
       if (error) throw error;
-      exercises = data || [];
-      const exerciseIds = exercises.map(e => e.id);
-      if (exerciseIds.length) {
-        const result = await client.from("workout_sets").select("id,workout_exercise_id,set_number,weight,reps,completed_at").in("workout_exercise_id",exerciseIds).order("set_number",{ascending:true});
-        if (result.error) throw result.error;
-        sets = result.data || [];
-      }
+      const page = data || [];
+      if (!page.length) return rows;
+      rows.push(...page);
+      offset += page.length;
     }
+  }
+  async function fetchChildren(client,table,columns,foreignKey,ids) {
+    const rows=[];
+    for (let i=0;i<ids.length;i+=50) {
+      const chunk=ids.slice(i,i+50);
+      rows.push(...await fetchAll(()=>client.from(table).select(columns).in(foreignKey,chunk).order("id",{ascending:true})));
+    }
+    return rows;
+  }
+  async function fetchCloudRows(client,userId) {
+    const [workouts,runs] = await Promise.all([
+      fetchAll(()=>client.from("workouts").select("id,title,started_at,finished_at,total_volume").eq("user_id",userId).order("id",{ascending:true})),
+      fetchAll(()=>client.from("runs").select("id,run_type,started_at,finished_at,distance_km,duration_seconds,pace_seconds_per_km").eq("user_id",userId).order("id",{ascending:true}))
+    ]);
+    const exercises=await fetchChildren(client,"workout_exercises","id,workout_id,exercise_name,position","workout_id",workouts.map(w=>w.id));
+    const sets=await fetchChildren(client,"workout_sets","id,workout_exercise_id,set_number,weight,reps,completed_at","workout_exercise_id",exercises.map(e=>e.id));
 
     const strength = (workouts || []).map(w => workoutToHistory(w,exercises,sets)).filter(Boolean);
     const validRuns = (runs || []).map(runToHistory).filter(Boolean);
@@ -179,6 +185,8 @@
       const {data,error} = await client.auth.getUser();
       if (error || !data?.user) return null;
       const cloudRows = await fetchCloudRows(client,data.user.id);
+      const {data:current,error:sessionError}=await client.auth.getSession();
+      if(sessionError||current?.session?.user?.id!==data.user.id)return null;
       const before = readLocal();
       const after = mergeHistory(before,cloudRows);
       writeLocal(after);
@@ -202,6 +210,6 @@
     window.repPilotSupabase?.auth?.onAuthStateChange?.((_event,session) => { if (session) setTimeout(() => sync({force:true}),300); });
   }
 
-  window.RepPilotCloudHistory = {version:VERSION,sync,logicalRun,mergeHistory};
+  window.RepPilotCloudHistory = {version:VERSION,sync,logicalRun,mergeHistory,fetchAll,fetchCloudRows};
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded",init,{once:true}); else init();
 })();

@@ -57,17 +57,28 @@
     }
     if(!mail||!pass)return setMessage("E-Mail und Passwort eingeben.","error");
     busy(true); setMessage("Anmeldung läuft …");
-    const {error}=await client.auth.signInWithPassword({email:mail,password:pass});
-    busy(false); if(error)return setMessage(error.message,"error"); setMessage("");
+    try {
+      const {error}=await client.auth.signInWithPassword({email:mail,password:pass});
+      if(error)throw error;
+      password.value="";
+      setMessage("");
+    } catch(error) {
+      setMessage(error?.message||"Anmeldung fehlgeschlagen.","error");
+    } finally {busy(false);}
   }
 
   async function signUp(){
     const mail=email.value.trim(), pass=password.value;
     if(!mail||pass.length<6)return setMessage("E-Mail eingeben und mindestens 6 Zeichen fürs Passwort verwenden.","error");
     busy(true); setMessage("Account wird erstellt …");
-    const {data,error}=await client.auth.signUp({email:mail,password:pass});
-    busy(false); if(error)return setMessage(error.message,"error");
-    setMessage(data.session?"Account erstellt.":"Account erstellt. Bitte bestätige die E-Mail und melde dich danach an.","ok");
+    try {
+      const {data,error}=await client.auth.signUp({email:mail,password:pass});
+      if(error)throw error;
+      password.value="";
+      setMessage(data.session?"Account erstellt.":"Account erstellt. Bitte bestätige die E-Mail und melde dich danach an.","ok");
+    } catch(error) {
+      setMessage(error?.message||"Registrierung fehlgeschlagen.","error");
+    } finally {busy(false);}
   }
 
   loginBtn.onclick=signIn;
@@ -80,11 +91,12 @@
     if(!session){if(bar)bar.remove();return;}
     if(!bar){bar=document.createElement("div");bar.id="authUserBar";bar.className="auth-user";document.querySelector("header")?.appendChild(bar);}
     const isTest=session.user?.user_metadata?.reppilot_test===true;
-    bar.innerHTML=`<span>${isTest?"🧪 Test":"☁️ "+(session.user?.email||"Cloud-User")}</span><button class="auth-logout" id="authLogout">Abmelden</button>`;
+    bar.innerHTML='<span></span><button class="auth-logout" id="authLogout">Abmelden</button>';
+    bar.querySelector("span").textContent=isTest?"🧪 Test":"☁️ "+(session.user?.email||"Cloud-User");
     bar.querySelector("#authLogout").onclick=()=>client.auth.signOut();
   }
 
-  client.auth.getSession().then(({data})=>renderUser(data.session));
+  client.auth.getSession().then(({data,error})=>{if(error)throw error;renderUser(data.session);}).catch(()=>{renderUser(null);setMessage("Anmeldung konnte nicht geprüft werden. Bitte erneut versuchen.","error");});
   client.auth.onAuthStateChange((_event,session)=>renderUser(session));
 
   async function saveWorkoutToCloud(workout){
