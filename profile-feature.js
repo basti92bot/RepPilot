@@ -9,15 +9,15 @@
   const DAY_ORDER=[1,2,3,4,5,6,0];
   const VALID_FREQUENCIES=[2,3,4,5];
 
-  const readLocal=()=>{try{return JSON.parse(localStorage.getItem(LOCAL_KEY)||"{}")||{}}catch{return{}}};
-  const writeLocal=p=>localStorage.setItem(LOCAL_KEY,JSON.stringify(p));
-  const readWeightHistory=()=>{try{return JSON.parse(localStorage.getItem(WEIGHT_HISTORY_KEY)||"[]")||[]}catch{return[]}};
-  const writeWeightHistory=r=>localStorage.setItem(WEIGHT_HISTORY_KEY,JSON.stringify(r));
+  const readLocal=()=>{try{return JSON.parse(rpStore.getItem(LOCAL_KEY)||"{}")||{}}catch{return{}}};
+  const writeLocal=p=>rpStore.setItem(LOCAL_KEY,JSON.stringify(p));
+  const readWeightHistory=()=>{try{return JSON.parse(rpStore.getItem(WEIGHT_HISTORY_KEY)||"[]")||[]}catch{return[]}};
+  const writeWeightHistory=r=>rpStore.setItem(WEIGHT_HISTORY_KEY,JSON.stringify(r));
   const normalizeDays=v=>Array.isArray(v)?DAY_ORDER.filter(d=>v.map(Number).includes(d)):[];
 
   async function getUser(){
     const c=window.repPilotSupabase;if(!c)return null;
-    const{data}=await c.auth.getUser();return data?.user||null;
+    const{data}=await c.auth.getUser();return data?.user?.id===rpStore.owner?data.user:null;
   }
 
   async function loadCloudProfile(){
@@ -145,7 +145,7 @@
       if(trainingDays.length!==trainingDaysPerWeek){document.getElementById("profileDaysNote").textContent=`Bitte genau ${trainingDaysPerWeek} Tage auswählen.`;return;}
       const old=readLocal();
       await saveProfile({heightCm,weightKg,sex,trainingLevel,trainingFocus,trainingDaysPerWeek,trainingDays,onboardingCompletedAt:old.onboardingCompletedAt||new Date().toISOString()});
-      localStorage.setItem("reppilot-selected-training-plan","personalized");
+      rpStore.setItem("reppilot-selected-training-plan","personalized");
       document.getElementById("profileForm").hidden=true;
       try{if(typeof renderHome==="function")renderHome()}catch{}
     };

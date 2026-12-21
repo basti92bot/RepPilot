@@ -135,13 +135,13 @@
     try{
       const {data:userData}=await client.auth.getUser();
       const user=userData?.user;
-      if(!user){renderState([]);return}
+      if(user?.id!==rpStore.owner){renderState([]);return}
       const {data,error}=await client.from("apple_workouts").select("healthkit_uuid,activity_type,source_name,device_model,started_at,finished_at,duration_seconds,distance_km,active_energy_kcal,avg_heart_rate_bpm,max_heart_rate_bpm,step_count,cadence_spm,avg_speed_mps,running_power_w,stride_length_m,ground_contact_ms,vertical_oscillation_cm,elevation_gain_m,route_available").eq("user_id",user.id).order("started_at",{ascending:false}).limit(250);
       if(error)throw error;
       const rows=data||[];
       const mirrored=mirrorIntoHistory(rows);
       renderState(rows);
-      localStorage.setItem(SYNC_KEY,JSON.stringify({at:new Date().toISOString(),count:rows.length,mirrored}));
+      rpStore.setItem(SYNC_KEY,JSON.stringify({at:new Date().toISOString(),count:rows.length,mirrored}));
     }catch(error){
       const state=document.getElementById("appleHealthState");
       if(state)state.innerHTML=`<strong>Apple Health konnte nicht geladen werden</strong><span>${error?.message||"Cloud-Verbindung prüfen."}</span>`;

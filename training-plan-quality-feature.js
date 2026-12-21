@@ -35,7 +35,7 @@
   }
 
   function isMusclePlan(){
-    const raw=localStorage.getItem(PLAN_KEY);
+    const raw=rpStore.getItem(PLAN_KEY);
     return !raw||["muscle","push","pull-legs","upper-hypertrophy"].includes(raw);
   }
 

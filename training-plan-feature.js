@@ -37,21 +37,21 @@ const WEIGHTLOSS_WEEK=[
 {day:1,dayName:"Montag",title:"Ganzkörper Kraft A",type:"strength",workoutId:"loss-a",meta:"Krafttraining · ca. 45–55 Min."},{day:2,dayName:"Dienstag",title:"Intervalltraining Laufband",type:"run",runId:"interval",meta:"37 Minuten · 1 % Steigung"},{day:3,dayName:"Mittwoch",title:"Aktive Erholung",type:"rest",meta:"Spaziergang oder Mobilität"},{day:4,dayName:"Donnerstag",title:"Lockerer Dauerlauf",type:"run",runId:"easy",meta:"Ruhiges Gesprächstempo"},{day:5,dayName:"Freitag",title:"Ganzkörper Kraft B",type:"strength",workoutId:"loss-b",meta:"Krafttraining · ca. 45–55 Min."},{day:6,dayName:"Samstag",title:"Aktive Erholung",type:"rest",meta:"Spaziergang"},{day:0,dayName:"Sonntag",title:"Erholung",type:"rest",meta:"Regeneration"}
 ];
 
-function profileData(){try{return JSON.parse(localStorage.getItem(PROFILE_KEY)||"{}")||{}}catch{return{}}}
+function profileData(){try{return JSON.parse(rpStore.getItem(PROFILE_KEY)||"{}")||{}}catch{return{}}}
 function normalizeDays(v){const xs=Array.isArray(v)?v.map(Number):[];return DAY_ORDER.filter(d=>xs.includes(d))}
-function read(){const raw=localStorage.getItem(KEY);const id=LEGACY[raw]||raw||"muscle";return PLANS.some(p=>p.id===id)?id:"muscle"}
-function save(id){if(PLANS.some(p=>p.id===id))localStorage.setItem(KEY,id)}
+function read(){const raw=rpStore.getItem(KEY);const id=LEGACY[raw]||raw||"muscle";return PLANS.some(p=>p.id===id)?id:"muscle"}
+function save(id){if(PLANS.some(p=>p.id===id))rpStore.setItem(KEY,id)}
 function personalizedDescriptor(){const p=profileData(),days=normalizeDays(p.trainingDays),count=Number(p.trainingDaysPerWeek)||days.length||0;return{id:"personalized",title:`Mein ${count||""}-Tage-Plan`.replace(" -"," "),subtitle:`${FOCUS_LABELS[p.trainingFocus]||"Persönliches Training"}${days.length?` · ${days.map(d=>DAY_NAMES[d].slice(0,2)).join(", ")}`:""}`,icon:"🎯"}}
 function current(){return read()==="personalized"?personalizedDescriptor():(PLANS.find(p=>p.id===read())||PLANS[2])}
 function translatedName(name){return EXERCISE_NAME_MAP[name]||name}
 
 function migrateExerciseNames(){
   try{
-    const keys=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&key.startsWith("reppilot-history"))keys.push(key)}
-    keys.forEach(key=>{const raw=localStorage.getItem(key);if(!raw)return;const rows=JSON.parse(raw);let changed=false;if(Array.isArray(rows))rows.forEach(workout=>{(workout?.exercises||[]).forEach(exercise=>{const next=translatedName(exercise?.name);if(next&&next!==exercise?.name){exercise.name=next;changed=true}});if(typeof workout?.title==="string"&&/^Zuhause-Training/.test(workout.title)){workout.title=workout.title.replace(/^Zuhause-Training/,"Home Workout");changed=true}});if(changed)localStorage.setItem(key,JSON.stringify(rows))});
+    const keys=[];for(let i=0;i<rpStore.length;i++){const key=rpStore.key(i);if(key&&key.startsWith("reppilot-history"))keys.push(key)}
+    keys.forEach(key=>{const raw=rpStore.getItem(key);if(!raw)return;const rows=JSON.parse(raw);let changed=false;if(Array.isArray(rows))rows.forEach(workout=>{(workout?.exercises||[]).forEach(exercise=>{const next=translatedName(exercise?.name);if(next&&next!==exercise?.name){exercise.name=next;changed=true}});if(typeof workout?.title==="string"&&/^Zuhause-Training/.test(workout.title)){workout.title=workout.title.replace(/^Zuhause-Training/,"Home Workout");changed=true}});if(changed)rpStore.setItem(key,JSON.stringify(rows))});
   }catch(e){console.warn("Alte Übungsnamen im Verlauf konnten nicht migriert werden",e)}
   try{
-    const raw=localStorage.getItem(STRENGTH_KEY);if(!raw)return;const rows=JSON.parse(raw);let changed=false;if(Array.isArray(rows))rows.forEach(item=>{if(typeof item?.exercise!=="string")return;if(item.exercise.startsWith("home::")){const name=item.exercise.slice(6),next=translatedName(name);if(next!==name){item.exercise=`home::${next}`;changed=true}}else{const next=translatedName(item.exercise);if(next!==item.exercise){item.exercise=next;changed=true}}});if(changed)localStorage.setItem(STRENGTH_KEY,JSON.stringify(rows));
+    const raw=rpStore.getItem(STRENGTH_KEY);if(!raw)return;const rows=JSON.parse(raw);let changed=false;if(Array.isArray(rows))rows.forEach(item=>{if(typeof item?.exercise!=="string")return;if(item.exercise.startsWith("home::")){const name=item.exercise.slice(6),next=translatedName(name);if(next!==name){item.exercise=`home::${next}`;changed=true}}else{const next=translatedName(item.exercise);if(next!==item.exercise){item.exercise=next;changed=true}}});if(changed)rpStore.setItem(STRENGTH_KEY,JSON.stringify(rows));
   }catch(e){console.warn("Alte Krafttest-Namen konnten nicht migriert werden",e)}
 }
 

@@ -53,7 +53,7 @@
     return box;
   };
 
-  const previousPerformances = (name, plannedSets) => {
+  const previousPerformances = (name, plannedSets, goal) => {
     if (typeof history !== "function") return [];
     const result = [];
     const items = history().slice().reverse();
@@ -70,7 +70,7 @@
         max,
         min,
         stable: max - min <= 0.5,
-        complete: done.length >= plannedSets,
+        complete: done.length >= plannedSets && done.every(s=>Number(s.reps)>=(goal||s.targetReps||10)),
         sets: done.length,
         date: workout.finishedAt || workout.startedAt
       });
@@ -81,7 +81,7 @@
 
   const recommendationFor = exercise => {
     if (!exercise || BODYWEIGHT.test(exercise.name)) return null;
-    const sessions = previousPerformances(exercise.name, exercise.sets.length);
+    const sessions = previousPerformances(exercise.name, exercise.sets.length, exercise.sets[0]?.targetReps);
     if (!sessions.length) return null;
 
     const latest = sessions[0];
@@ -89,12 +89,15 @@
     const inc = incrementFor(exercise.name);
     const latestWeight = roundHalf(latest.weight || latest.max);
 
+    if (!latest.complete && !previous?.complete && previous && Math.abs(previous.weight-latest.weight)<=0.5) {
+      return {type:"down",title:"Zweimal unter dem Ziel",text:"Gewicht für die nächste Einheit leicht reduzieren.",target:roundHalf(Math.max(0.5,latestWeight-inc))};
+    }
     if (!latest.complete) {
-      const target = roundHalf(Math.max(0.5, latestWeight - inc));
+      const target = latestWeight;
       return {
-        type: "down",
-        title: `↘ ${fmt(target)} kg versuchen`,
-        text: `Letztes Mal waren nicht alle ${exercise.sets.length} Sätze komplett. Etwas leichter starten.`,
+        type: "hold",
+        title: `↔ ${fmt(target)} kg halten`,
+        text: `Letztes Mal waren nicht alle ${exercise.sets.length} Sätze komplett. Erst die Zielwiederholungen schaffen.`,
         target
       };
     }
@@ -161,7 +164,7 @@
       if (exercise?.sets?.[0]) {
         exercise.sets.forEach(set => { if (!set.done) set.weight = rec.target; });
       }
-      window.RepPilotWorkingWeights?.remember?.(exercise?.name, rec.target);
+      checkpoint();
       btn.hidden = true;
       input.focus();
     };

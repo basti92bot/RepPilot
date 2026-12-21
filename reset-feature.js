@@ -23,14 +23,14 @@
       const client=window.repPilotSupabase;
       if(!client)return null;
       const {data}=await client.auth.getUser();
-      return data?.user||null;
+      return data?.user?.id===rpStore.owner?data.user:null;
     }catch{return null}
   }
 
   async function clearCloudTrainingData(){
     const client=window.repPilotSupabase;
     const user=await currentUser();
-    if(!client||!user)return {ok:true,cloud:false};
+    if(!client||!user)throw new Error("Anmeldung erforderlich");
 
     const operations=[
       ["workouts",client.from("workouts").delete().eq("user_id",user.id)],
@@ -63,12 +63,12 @@
       return;
     }
     const keys=[];
-    for(let i=0;i<localStorage.length;i++){
-      const key=localStorage.key(i);
+    for(let i=0;i<rpStore.length;i++){
+      const key=rpStore.key(i);
       if(key&&key.startsWith("reppilot-history"))keys.push(key);
     }
-    keys.forEach(key=>localStorage.removeItem(key));
-    [HISTORY_KEY,STRENGTH_TEST_KEY,STRENGTH_STATE_KEY,BACKUP_KEY,"reppilot-last-cloud-sync","reppilot-cloud-history-sync-v1","reppilot-apple-health-sync"].forEach(key=>localStorage.removeItem(key));
+    keys.forEach(key=>rpStore.removeItem(key));
+    [HISTORY_KEY,STRENGTH_TEST_KEY,STRENGTH_STATE_KEY,BACKUP_KEY,"reppilot-last-cloud-sync","reppilot-cloud-history-sync-v1","reppilot-apple-health-sync"].forEach(key=>rpStore.removeItem(key));
   }
 
   function refreshScreens(){
@@ -85,12 +85,14 @@
     const button=document.getElementById("resetTrainingDataBtn");
     if(button){button.disabled=true;button.querySelector("strong").textContent="Trainingsdaten werden gelöscht …";}
     try{
+      await RepPilotSync.pause();
       await clearCloudTrainingData();
       removeTrainingLocal();
       refreshScreens();
       alert("Trainingsdaten wurden vollständig zurückgesetzt.");
       location.reload();
     }catch(error){
+      RepPilotSync.resume();
       console.error("Trainingsdaten konnten nicht vollständig zurückgesetzt werden",error);
       alert("Trainingsdaten wurden NICHT gelöscht, weil die Cloud nicht vollständig zurückgesetzt werden konnte. Bitte Verbindung prüfen und erneut versuchen.");
       if(button){button.disabled=false;button.querySelector("strong").textContent="Trainingsdaten zurücksetzen";}
@@ -101,7 +103,7 @@
     const ok=confirm("Profil und Einstellungen wirklich zurücksetzen? Körperdaten, Trainingswünsche und ausgewählter Plan werden gelöscht. Deine gespeicherten Trainings, Läufe, Gewichte, Kraftmessungen und Rekorde bleiben erhalten.");
     if(!ok)return;
     try{
-      [PROFILE_KEY,WEIGHT_HISTORY_KEY,PLAN_KEY].forEach(key=>localStorage.removeItem(key));
+      [PROFILE_KEY,WEIGHT_HISTORY_KEY,PLAN_KEY].forEach(key=>rpStore.removeItem(key));
       await clearCloudProfile();
       alert("Profil und Einstellungen wurden zurückgesetzt. Deine Trainingsdaten bleiben erhalten.");
       location.reload();

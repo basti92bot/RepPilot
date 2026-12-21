@@ -358,17 +358,17 @@ function signalStretch(){
   }catch{}
 }
 
-const KEY="reppilot-history-v11",WORKING_WEIGHT_KEY="reppilot-working-weights-v1",REST=120,REPS=10,$=id=>document.getElementById(id);
+const KEY="reppilot-history-v11",WORKING_WEIGHT_KEY="reppilot-working-weights-v1",REST=90,REPS=10,$=id=>document.getElementById(id);
 let active=null,ei=0,si=0,phase="set",timer=null,restEnd=0,restTotal=REST,afterRest=null,lastSet=null;
-const history=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch{return[]}};
-const save=v=>localStorage.setItem(KEY,JSON.stringify(v));
+const history=()=>{try{return JSON.parse(rpStore.getItem(KEY)||"[]")}catch{return[]}};
+const save=v=>rpStore.setItem(KEY,JSON.stringify(v));
 const n=v=>{const x=Number(String(v).replace(",","."));return Number.isFinite(x)?x:0};
 const kg=v=>new Intl.NumberFormat("de-DE",{maximumFractionDigits:1}).format(v);
 const d=v=>new Date(v).toLocaleDateString("de-DE");
-const workingWeights=()=>{try{const x=JSON.parse(localStorage.getItem(WORKING_WEIGHT_KEY)||"{}");return x&&typeof x==="object"&&!Array.isArray(x)?x:{}}catch{return{}}};
-function rememberWorkingWeight(name,weight){const value=n(weight);if(!name||value<=0)return;const values=workingWeights();values[name]={weight:value,at:new Date().toISOString()};localStorage.setItem(WORKING_WEIGHT_KEY,JSON.stringify(values))}
+const workingWeights=()=>{try{const x=JSON.parse(rpStore.getItem(WORKING_WEIGHT_KEY)||"{}");return x&&typeof x==="object"&&!Array.isArray(x)?x:{}}catch{return{}}};
+function rememberWorkingWeight(name,weight){const value=n(weight);if(!name||value<=0)return;const values=workingWeights();values[name]={weight:value,at:new Date().toISOString()};rpStore.setItem(WORKING_WEIGHT_KEY,JSON.stringify(values))}
 function preferredWorkingWeight(name,previous){const saved=workingWeights()[name],savedWeight=n(saved?.weight);if(!savedWeight)return previous.weight;const savedAt=Date.parse(saved?.at||"")||0,historyAt=Date.parse(previous.date||"")||0;return savedAt>historyAt?savedWeight:previous.weight}
-function updateCurrentWorkingWeight(){if(!active||phase!=="set"||active.id?.startsWith("home-"))return;const input=$("weightInput"),value=n(input?.value);if(!input||input.value.trim()===""||value<=0)return;const e=current();for(let i=si;i<e.sets.length;i++)if(!e.sets[i].done)e.sets[i].weight=value;rememberWorkingWeight(e.name,value)}
+function updateCurrentWorkingWeight(){if(!active||phase!=="set"||active.id?.startsWith("home-"))return;const input=$("weightInput"),value=n(input?.value);if(!input||input.value.trim()===""||value<=0)return;const e=current();for(let i=si;i<e.sets.length;i++)if(!e.sets[i].done)e.sets[i].weight=value;checkpoint()}
 window.RepPilotWorkingWeights={key:WORKING_WEIGHT_KEY,remember:rememberWorkingWeight,preferred:preferredWorkingWeight};
 function emo(name=""){name=name.toLowerCase();if(name.includes("bein")||name.includes("waden"))return"🦵";if(name.includes("rudern")||name.includes("lat")||name.includes("reverse")||name.includes("shrug"))return"🔙";if(name.includes("curl"))return"💪";if(name.includes("trizeps"))return"🔱";if(name.includes("hanging")||name.includes("crunch"))return"🔥";return"🏋️"}
 function vol(e){return e.sets.reduce((s,x)=>x.done?s+n(x.weight)*(x.reps||REPS):s,0)}
@@ -382,22 +382,176 @@ function renderHome(){const t=today();$("todayIcon").textContent=t.type==="run"?
 if(t.workoutId){b.hidden=false;b.textContent="Training starten";b.onclick=()=>start(t.workoutId);$("todayHint").textContent=""}else if(t.runId){b.hidden=false;b.textContent="Laufplan anzeigen";b.onclick=()=>openRun(t.runId);$("todayHint").textContent="Geschwindigkeiten direkt fürs Laufband."}else{b.hidden=true;$("todayHint").textContent=t.type==="run"?"Locker laufen, sodass du dich noch unterhalten könntest.":`Nächstes Krafttraining: ${nextStrength().dayName}`}
 $("plan").innerHTML=WEEK.slice().sort((a,b)=>((a.day+6)%7)-((b.day+6)%7)).map(x=>`<article class="plan-item ${x.day===new Date().getDay()?"today":""}"><div class="plan-icon">${x.type==="run"?"🏃":x.type==="rest"?"😴":"🏋️"}</div><div class="plan-copy"><div class="day">${x.dayName}</div><h3>${x.title}</h3><p>${x.meta}</p></div>${x.workoutId?`<button data-workout="${x.workoutId}">Starten</button>`:x.runId?`<button data-run="${x.runId}">Plan</button>`:`<span class="badge">${x.type==="run"?"Laufen":"Erholung"}</span>`}</article>`).join("");
 document.querySelectorAll("[data-workout]").forEach(b=>b.onclick=()=>start(b.dataset.workout));document.querySelectorAll("[data-run]").forEach(b=>b.onclick=()=>openRun(b.dataset.run))}
-function start(id){const w=WORKOUTS.find(x=>x.id===id);active={id:w.id,title:w.title,startedAt:new Date().toISOString(),exercises:w.exercises.map(([name,c,def],position)=>{const details=w.details?.[position];const p=last(name,def),weight=preferredWorkingWeight(name,p);return{name,lastTraining:p.date?p:null,restSeconds:details?.restSeconds??REST,sets:Array.from({length:c},(_,i)=>({index:i+1,weight,reps:details?.reps??REPS,done:false}))}})};ei=0;si=0;phase="set";cancelRest();renderWorkout();show("workout")}
-function current(){return active.exercises[ei]}
-function renderWorkout(){$("workoutTitle").textContent=active.title;const remaining=active.exercises.length-ei-1;$("counter").textContent=`Übung ${ei+1} von ${active.exercises.length}${remaining>0?` · Noch ${remaining} ${remaining===1?"Übung":"Übungen"}`:" · Letzte Übung"}`;$("bar").style.width=`${((ei+(phase==="complete"?1:0))/active.exercises.length)*100}%`;$("setPanel").hidden=phase!=="set";$("restPanel").hidden=phase!=="rest";$("completePanel").hidden=phase!=="complete";phase==="set"?renderSet():phase==="rest"?renderRest():renderComplete()}
-function renderSet(){const e=current(),s=e.sets[si];$("exerciseName").textContent=e.name;$("exerciseTip").textContent=TIPS[e.name]||"Ruhig und kontrolliert ausführen.";$("setCounter").textContent=`Satz ${si+1} von ${e.sets.length}`;$("fixedReps").textContent=e.name.includes("Maximum")?"Saubere Wiederholungen":`${s.reps} Wiederholungen`;$("lastTraining").hidden=!e.lastTraining;if(e.lastTraining){$("lastWeightValue").textContent=`${kg(e.lastTraining.weight)} kg`;$("lastWeightDate").textContent=`vom ${d(e.lastTraining.date)}`}$("weightInput").value=s.weight;$("previousSet").hidden=si===0;if(si>0){const p=e.sets[si-1];$("previousSet").textContent=`Letzter Satz: ${kg(p.weight)} kg × ${p.reps}`}$("completeSetBtn").textContent=si===e.sets.length-1?"Letzten Satz abschließen":"Satz abschließen"}
-function completeSet(){if(!active||phase!=="set")return;const e=current(),s=e.sets[si];if($("weightInput").value.trim()==="")return $("weightInput").focus();s.weight=n($("weightInput").value);rememberWorkingWeight(e.name,s.weight);s.done=true;lastSet={name:e.name,no:si+1,weight:s.weight};if(si<e.sets.length-1){e.sets[si+1].weight=s.weight;beginRest({type:"set",index:si+1})}else if(ei===active.exercises.length-1){finish()}else beginRest({type:"complete"})}
-function beginRest(next){cancelRest();afterRest=next;restTotal=current()?.restSeconds??REST;restEnd=Date.now()+restTotal*1000;phase="rest";renderWorkout();timer=setInterval(updateRest,250)}
-function renderRest(){$("restSetSummary").textContent=`${lastSet.name}: Satz ${lastSet.no} erledigt · ${kg(lastSet.weight)} kg × ${REPS}`;$("restNext").textContent=afterRest.type==="set"?`Danach: Satz ${afterRest.index+1}`:ei<active.exercises.length-1?`Danach: ${active.exercises[ei+1].name}`:"Danach: Trainingsabschluss.";updateRest()}
+let undoPoint=null;
+function snapshotWorkout(){
+  return {active,ei,si,phase,restTotal,restEnd,afterRest,lastSet};
+}
+function checkpoint(){
+  if(!active)return;
+  try{
+    rpStore.setItem("draft",JSON.stringify({...snapshotWorkout(),undoPoint}));
+    $("draftError").hidden=true;
+  }catch{
+    $("draftError").hidden=false;
+  }
+}
+function discardWorkout(){
+  cancelRest();
+  active=null;
+  undoPoint=null;
+  rpStore.removeItem("draft");
+}
+function restoreWorkout(state){
+  cancelRest();
+  ({active,ei,si,phase,restTotal,restEnd,afterRest,lastSet,undoPoint=null}=state);
+  renderWorkout();
+  if(phase==="rest")timer=setInterval(updateRest,250);
+  if(active)show("workout");
+}
+function recoverWorkout(){
+  if(active)return;
+  let state;
+  try{state=JSON.parse(rpStore.getItem("draft"))}catch{return}
+  if(!state?.active?.exercises?.[state.ei]?.sets?.[state.si])return;
+  if(history().some(item=>item.uploadId===state.active.uploadId)){
+    rpStore.removeItem("draft");
+    return;
+  }
+  restoreWorkout(state);
+}
+function start(id){
+  const w=WORKOUTS.find(x=>x.id===id);
+  if(!w)return false;
+  if(active&&!confirm("Laufendes Training verwerfen und neu starten?"))return false;
+  cancelRest();
+  undoPoint=null;
+  active={id:w.id,title:w.title,uploadId:crypto.randomUUID(),startedAt:new Date().toISOString(),
+    exercises:w.exercises.map(([name,count,def],position)=>{
+      const details=w.details?.[position],previous=last(name,def);
+      const weight=preferredWorkingWeight(name,previous),targetReps=details?.reps??REPS;
+      return {name,lastTraining:previous.date?previous:null,
+        restSeconds:details?.restSeconds??(id.startsWith("home-")?30:REST),
+        sets:Array.from({length:count},(_,i)=>({index:i+1,weight,targetReps,reps:targetReps,done:false}))};
+    })};
+  ei=si=0;
+  phase="set";
+  renderWorkout();
+  show("workout");
+  return true;
+}
+function current(){return active?.exercises[ei]}
+function renderWorkout(){
+  if(!active)return;
+  $("workoutTitle").textContent=active.title;
+  const remaining=active.exercises.length-ei-1;
+  $("counter").textContent=`Übung ${ei+1} von ${active.exercises.length}${remaining?` · Noch ${remaining} ${remaining===1?"Übung":"Übungen"}`:" · Letzte Übung"}`;
+  const sets=active.exercises.flatMap(e=>e.sets);
+  $("bar").style.width=(100*sets.filter(s=>s.done).length/sets.length)+"%";
+  $("setPanel").hidden=phase!=="set";
+  $("restPanel").hidden=phase!=="rest";
+  $("completePanel").hidden=phase!=="complete";
+  $("saveWorkout").hidden=phase!=="complete"||remaining>0;
+  $("undoSet").hidden=!undoPoint;
+  if(phase==="set"){
+    renderSet();
+    const exercise=current();
+    $("actualRepsBox").hidden=isTimedSet()||isMaxSet();
+    $("actualReps").value=exercise.sets[si].reps;
+    $("restSeconds").value=exercise.restSeconds;
+    $("deferExerciseBtn").disabled=!remaining;
+  }else if(phase==="rest")renderRest();
+  else renderComplete();
+  checkpoint();
+}
+function isTimedSet(){return active.id.startsWith("home-")&&/plank|unterarmstütz|seitstütz/i.test(current().name)}
+function isMaxSet(){return /liegestütze/i.test(current().name)&&/maximum/i.test(current().name)}
+function readNumber(id,min,max,integer=false){
+  const input=$(id),value=Number(input.value.replace(",","."));
+  if(!input.value.trim()||!Number.isFinite(value)||value<min||value>max||(integer&&!Number.isInteger(value))){
+    input.setCustomValidity("Bitte einen gültigen Wert eingeben.");
+    input.reportValidity();
+    input.oninput=()=>input.setCustomValidity("");
+    return null;
+  }
+  input.setCustomValidity("");
+  return value;
+}
+function rememberSetInputs(){
+  if(!active||phase!=="set")return;
+  const e=current(),set=e.sets[si];
+  const reps=Number($(isMaxSet()?"rpPushupRepsInput":"actualReps")?.value);
+  if(!isTimedSet()&&Number.isInteger(reps)&&reps>0&&reps<=1000){set.reps=reps;set.entered=true}
+  const seconds=Number($("restSeconds").value);
+  if($("restSeconds").value!==""&&Number.isInteger(seconds)&&seconds>=0&&seconds<=600)e.restSeconds=seconds;
+  checkpoint();
+}
+document.addEventListener("input",event=>{
+  if(["actualReps","rpPushupRepsInput","restSeconds"].includes(event.target.id))rememberSetInputs();
+});
+function completeSet(){
+  if(!active||phase!=="set")return;
+  const e=current(),s=e.sets[si];
+  if(s.done)return;
+  const home=active.id.startsWith("home-");
+  const weight=home?0:readNumber("weightInput",0,Infinity);
+  if(weight===null)return;
+  const reps=isTimedSet()?30:readNumber(isMaxSet()?"rpPushupRepsInput":"actualReps",1,1000,true);
+  if(reps===null)return;
+  const seconds=readNumber("restSeconds",0,600,true);
+  if(seconds===null)return;
+  e.restSeconds=seconds;
+  Object.assign(s,{weight,reps,entered:true});
+  undoPoint=structuredClone(snapshotWorkout());
+  s.done=true;
+  if(!home)try{rememberWorkingWeight(e.name,weight)}catch{ $("draftError").hidden=false }
+  lastSet={name:e.name,no:si+1,weight,reps,timed:isTimedSet()};
+  const next=e.sets.findIndex(set=>!set.done);
+  if(next>=0){
+    e.sets[next].weight=weight;
+    beginRest({type:"set",index:next});
+  }else if(ei===active.exercises.length-1){
+    phase="complete";
+    renderWorkout();
+  }else beginRest({type:"complete"});
+}
+function beginRest(next){
+  cancelRest();
+  afterRest=next;
+  restTotal=current().restSeconds;
+  restEnd=Date.now()+restTotal*1000;
+  phase="rest";
+  if(!restTotal)return finishRest();
+  renderWorkout();
+  if(phase==="rest")timer=setInterval(updateRest,250);
+}
+function renderRest(){
+  const {name,no,weight,reps,timed}=lastSet;
+  const result=timed?"30 Sekunden":weight?kg(weight)+" kg × "+reps:reps+" Wdh.";
+  $("restSetSummary").textContent=`${name}: Satz ${no} erledigt · ${result}`;
+  $("restNext").textContent=afterRest.type==="set"?`Danach: Satz ${afterRest.index+1}`:`Danach: ${active.exercises[ei+1]?.name||"Trainingsabschluss"}`;
+  updateRest();
+}
+function renderSet(){const e=current(),s=e.sets[si];$("exerciseName").textContent=e.name;$("exerciseTip").textContent=TIPS[e.name]||"Ruhig und kontrolliert ausführen.";$("setCounter").textContent=`Satz ${si+1} von ${e.sets.length}`;$("fixedReps").textContent=e.name.includes("Maximum")?"Saubere Wiederholungen":`Ziel: ${s.targetReps} Wdh.`;$("lastTraining").hidden=!e.lastTraining;if(e.lastTraining){$("lastWeightValue").textContent=`${kg(e.lastTraining.weight)} kg`;$("lastWeightDate").textContent=`vom ${d(e.lastTraining.date)}`}$("weightInput").value=s.weight;$("previousSet").hidden=si===0;if(si>0){const p=e.sets[si-1];$("previousSet").textContent=`Letzter Satz: ${kg(p.weight)} kg × ${p.reps}`}$("completeSetBtn").textContent=si===e.sets.length-1?"Letzten Satz abschließen":"Satz abschließen"}
 function updateRest(){if(phase!=="rest")return;const r=Math.max(0,Math.ceil((restEnd-Date.now())/1000));$("restTime").textContent=`${String(Math.floor(r/60)).padStart(2,"0")}:${String(r%60).padStart(2,"0")}`;$("restClock").style.setProperty("--progress",`${Math.min(1,1-r/restTotal)*360}deg`);$("restClock").classList.toggle("ending",r>0&&r<=30);if(r===0){signalStretch();finishRest()}}
-function addRest(){restEnd+=30000;restTotal+=30;updateRest()}function cancelRest(){if(timer)clearInterval(timer);timer=null}function finishRest(){const x=afterRest;cancelRest();if(x?.type==="set"){si=x.index;phase="set"}else phase="complete";renderWorkout();scrollTo({top:0,behavior:"smooth"})}
-function renderComplete(){const e=current(),before=best(e.name),session=Math.max(...e.sets.filter(x=>x.done).map(x=>n(x.weight)),0),record=session>before;$("completedExerciseIcon").textContent=emo(e.name);$("completedExercise").innerHTML=`${e.name}${record?' <span class="record">🏆 NEUER REKORD</span>':""}`;$("exerciseSummary").textContent=`${e.sets.filter(x=>x.done).length} Sätze · ${kg(vol(e))} kg bewegt${record?` · ${kg(session)} kg Bestleistung`:""}`;const has=ei<active.exercises.length-1;if(!has){finish();return}$("nextExerciseBlock").hidden=false;const x=active.exercises[ei+1];$("nextExerciseName").textContent=x.name;$("nextExerciseMeta").textContent=`${x.sets.length} Sätze · jeweils ${x.sets[0]?.reps??REPS} Wiederholungen`;$("nextExerciseTip").textContent=TIPS[x.name]||"Ruhig und kontrolliert.";$("skipNextBtn").disabled=ei+2>=active.exercises.length}
-function nextExercise(){ei++;si=0;phase="set";renderWorkout();scrollTo({top:0,behavior:"smooth"})}function skipExercise(){const i=ei+1;if(i+1>=active.exercises.length)return;[active.exercises[i],active.exercises[i+1]]=[active.exercises[i+1],active.exercises[i]];renderComplete()}
-function deferCurrentExercise(){if(!active||active.exercises.length-ei<=1)return;const [exercise]=active.exercises.splice(ei,1);active.exercises.push(exercise);si=0;phase="set";renderWorkout();scrollTo({top:0,behavior:"smooth"})}
-function finish(){if(!active)return;cancelRest();active.finishedAt=new Date().toISOString();const h=history();h.push(active);save(h);active=null;renderHistory();renderHome();show("history")}
+function addRest(){restEnd+=30000;restTotal+=30;checkpoint();updateRest()}function cancelRest(){if(timer)clearInterval(timer);timer=null}function finishRest(){if(!active||phase!=="rest")return;const x=afterRest;cancelRest();if(x?.type==="set"){si=x.index;phase="set"}else phase="complete";renderWorkout();scrollTo({top:0,behavior:"smooth"})}
+function renderComplete(){const e=current(),before=best(e.name),session=Math.max(...e.sets.filter(x=>x.done).map(x=>n(x.weight)),0),record=session>before;$("completedExerciseIcon").textContent=emo(e.name);$("completedExercise").innerHTML=`${e.name}${record?' <span class="record">🏆 NEUER REKORD</span>':""}`;$("exerciseSummary").textContent=`${e.sets.filter(x=>x.done).length} Sätze · ${kg(vol(e))} kg bewegt${record?` · ${kg(session)} kg Bestleistung`:""}`;const has=ei<active.exercises.length-1;if(!has){$("nextExerciseBlock").hidden=true;return}$("nextExerciseBlock").hidden=false;const x=active.exercises[ei+1];$("nextExerciseName").textContent=x.name;$("nextExerciseMeta").textContent=`${x.sets.length} Sätze · jeweils ${x.sets[0]?.targetReps??REPS} Wiederholungen`;$("nextExerciseTip").textContent=TIPS[x.name]||"Ruhig und kontrolliert.";$("skipNextBtn").disabled=ei+2>=active.exercises.length}
+function nextExercise(){if(!active||phase!=="complete"||ei+1>=active.exercises.length)return;ei++;si=current().sets.findIndex(s=>!s.done);phase="set";renderWorkout();scrollTo({top:0,behavior:"smooth"})}function skipExercise(){if(!active||phase!=="complete")return;const i=ei+1;if(i+1>=active.exercises.length)return;[active.exercises[i],active.exercises[i+1]]=[active.exercises[i+1],active.exercises[i]];renderWorkout()}
+function deferCurrentExercise(){if(!active||phase!=="set"||active.exercises.length-ei<=1)return;const [exercise]=active.exercises.splice(ei,1);active.exercises.push(exercise);si=current().sets.findIndex(s=>!s.done);phase="set";renderWorkout();scrollTo({top:0,behavior:"smooth"})}
+function finish(){
+  if(!active||active.exercises.some(e=>e.sets.some(s=>!s.done)))return;
+  active.finishedAt=new Date().toISOString();
+  if(!RepPilotSync.commit(active))return;
+  discardWorkout();
+  renderHistory();
+  renderHome();
+  show("history");
+}
+$("saveWorkout").onclick=()=>finish();
+$("undoSet").onclick=()=>{if(undoPoint)restoreWorkout(undoPoint)};
+window.addEventListener("load",recoverWorkout);
 function renderHistory(){const h=history().filter(w=>w?.type!=="run"&&Array.isArray(w?.exercises)),items=h.slice().reverse(),bests={};for(const w of h)for(const e of w.exercises||[])for(const s of e.sets||[])if(s.done)bests[e.name]=Math.max(bests[e.name]||0,n(s.weight));const setCount=h.reduce((a,w)=>a+(w.exercises||[]).reduce((b,e)=>b+(e.sets||[]).filter(s=>s.done).length,0),0),volume=h.reduce((a,w)=>a+total(w),0);$("stats").innerHTML=`<div class="stat"><strong>${h.length}</strong><small>Trainings</small></div><div class="stat"><strong>${setCount}</strong><small>Sätze</small></div><div class="stat"><strong>${kg(volume)}</strong><small>kg bewegt</small></div>`;$("historyList").innerHTML=items.length?items.map((w,i)=>`<details class="history-item" ${i===0?"open":""}><summary><div><h3>${w.title}</h3><p>${d(w.finishedAt||w.startedAt)}</p></div><strong>${kg(total(w))} kg</strong></summary><ul>${w.exercises.map(e=>{const done=e.sets.filter(s=>s.done);if(!done.length)return"";const m=Math.max(...done.map(s=>n(s.weight)));return`<li><span>${emo(e.name)} ${e.name}${m===bests[e.name]&&m>0?' <span class="record">🏆</span>':""}</span><strong>${kg(vol(e))} kg</strong></li>`}).join("")}</ul></details>`).join(""):`<div class="card center muted">Noch keine Trainings gespeichert.</div>`}
 function openRun(id){const p=RUN_PLANS[id];$("runTitle").textContent=p.title;$("runMeta").textContent=p.meta;$("runIntro").textContent=p.intro;$("runSteps").innerHTML=p.steps.map((s,i)=>`<article class="run-step"><span class="step-no">${i+1}</span><div><h3>${s[0]}</h3><p>${s[1]}</p></div><div class="speed">${s[2]}</div></article>`).join("");$("runNote").textContent=p.note;show("run")}
-$("completeSetBtn").onclick=completeSet;$("deferExerciseBtn").onclick=deferCurrentExercise;$("weightInput").addEventListener("change",updateCurrentWorkingWeight);$("weightInput").addEventListener("keydown",e=>{if(e.key==="Enter")completeSet()});$("addRestBtn").onclick=addRest;$("skipRestBtn").onclick=finishRest;$("startNextBtn").onclick=nextExercise;$("skipNextBtn").onclick=skipExercise;$("closeRunBtn").onclick=()=>{renderHome();show("home")};$("cancelBtn").onclick=()=>{if(confirm("Training wirklich abbrechen?")){cancelRest();active=null;show("home")}};document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{if(active&&b.dataset.view!=="workout"&&!confirm("Das laufende Training wird abgebrochen. Fortfahren?"))return;if(active&&b.dataset.view!=="workout"){cancelRest();active=null}if(b.dataset.view==="home")renderHome();if(b.dataset.view==="history")renderHistory();if(b.dataset.view==="stretching"){renderStretchPreview();showStretchScreen("overview")}show(b.dataset.view)});
+$("completeSetBtn").onclick=completeSet;$("deferExerciseBtn").onclick=deferCurrentExercise;$("weightInput").addEventListener("change",updateCurrentWorkingWeight);$("weightInput").addEventListener("keydown",e=>{if(e.key==="Enter")completeSet()});$("addRestBtn").onclick=addRest;$("skipRestBtn").onclick=finishRest;$("startNextBtn").onclick=nextExercise;$("skipNextBtn").onclick=skipExercise;$("closeRunBtn").onclick=()=>{renderHome();show("home")};$("cancelBtn").onclick=()=>{if(confirm("Training wirklich abbrechen?")){discardWorkout();show("home")}};document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{if(active&&b.dataset.view!=="workout"&&!confirm("Das laufende Training wird abgebrochen. Fortfahren?"))return;if(active&&b.dataset.view!=="workout"){discardWorkout()}if(b.dataset.view==="home")renderHome();if(b.dataset.view==="history")renderHistory();if(b.dataset.view==="stretching"){renderStretchPreview();showStretchScreen("overview")}show(b.dataset.view)});
 $("startStretchRoutineBtn").onclick=startStretchRoutine;
 $("pauseStretchBtn").onclick=toggleStretchPause;
 $("skipStretchBtn").onclick=skipStretchPhase;

@@ -236,6 +236,32 @@
     return `${when} · ${row.title || "Krafttraining"} · ${weight(totalVolume(row))} kg`;
   }
 
+  function weeklyVolume(list,now=new Date()){
+    const monday=new Date(now);
+    monday.setHours(0,0,0,0);
+    monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
+    const groups={chest:"Brust",back:"Rücken",arms:"Arme",core:"Rumpf",legs:"Beine",shoulders:"Schultern"};
+    const totals=new Map();
+    for(const row of list){
+      const when=Date.parse(row.finishedAt||row.startedAt);
+      if(!(when>=monday.getTime() && when<=now.getTime()))continue;
+      for(const exercise of row.exercises||[]){
+        const key=window.RepPilotExerciseCatalog?.byName(exercise.name)?.group;
+        const name=groups[key]||"Sonstige";
+        const entry=totals.get(name)||{sets:0,volume:0};
+        for(const set of exercise.sets||[]){
+          if(!set.done)continue;
+          entry.sets++;
+          entry.volume+=Number(set.weight||0)*Number(set.reps||0);
+        }
+        if(entry.sets)totals.set(name,entry);
+      }
+    }
+    if(!totals.size)return "";
+    const items=[...totals].map(([name,value])=>`<li><span>${name} · ${value.sets} ${value.sets===1?"Satz":"Sätze"}</span><strong>${weight(value.volume)} kg</strong></li>`).join("");
+    return `<details class="history-simple-card"><summary>Diese Woche · Volumen je Muskelgruppe</summary><ul class="history-workout-exercises">${items}</ul><small>Seit Montag, je Übung zählt die Hauptmuskelgruppe.</small></details>`;
+  }
+
   function renderDetail() {
     const detail = document.getElementById("historySimpleDetail");
     if (!detail) return;
@@ -266,7 +292,7 @@
       return;
     }
 
-    detail.innerHTML = list.map(row => {
+    detail.innerHTML = weeklyVolume(list) + list.map(row => {
       const exerciseRows = (row.exercises || []).map(exercise => {
         const doneSets = (exercise.sets || []).filter(set =>
           set?.done !== false && (Number(set?.weight || 0) > 0 || Number(set?.reps || 0) > 0)
@@ -274,7 +300,9 @@
         const exerciseVolume = doneSets.reduce((sum,set) =>
           sum + (Number(set?.weight)||0) * (Number(set?.reps)||0), 0);
         if (exerciseVolume <= 0 && !doneSets.length) return "";
-        return `<li><span>${esc(exercise.name || "Übung")}</span><strong>${weight(exerciseVolume)} kg</strong></li>`;
+        const timed=row.id?.startsWith("home-")&&/plank|unterarmstütz|seitstütz/i.test(exercise.name);
+        const info=doneSets.map(set=>timed?"30 s":(Number(set.weight)?weight(set.weight)+" kg × ":"")+Number(set.reps)).join(" · ");
+        return `<li><span>${esc(exercise.name || "Übung")}<br><small>${esc(info)}</small></span><strong>${weight(exerciseVolume)} kg</strong></li>`;
       }).filter(Boolean);
 
       return `
@@ -311,6 +339,7 @@
     renderDetail();
   }
 
+  window.addEventListener("load",render);
   function install() {
     if (window.__repPilotHistorySimpleInstalled || typeof renderHistory !== "function") return;
     window.__repPilotHistorySimpleInstalled = true;
