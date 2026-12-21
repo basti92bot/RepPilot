@@ -15,7 +15,7 @@ const window={
   repPilotSupabase:{auth:{getUser:async()=>({data:{user:{id:currentUser}},error:null})}}
 };
 const document={readyState:"loading",addEventListener(){}};
-const context=vm.createContext({window,document,localStorage:storage,console,Date,Math,
+const context=vm.createContext({window,document,navigator:{onLine:true},rpStore:{...storage,get owner(){return currentUser}},localStorage:storage,console,Date,Math,
   queueMicrotask:()=>{},setTimeout:()=>{}});
 for(const file of ["training-plan-quality-feature.js","exercise-images-feature.js",
   "exercise-catalog.js","custom-plan-store.js"]){

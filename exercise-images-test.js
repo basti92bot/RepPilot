@@ -111,12 +111,12 @@ log("Bildwechsel, Ladefehler, veraltete Callbacks, doppelte Überschriften und B
   const handlers={}, cached=new Map(); let fetches=0;
   const scope="https://example.test/RepPilot/";
   const key=value=>new URL(typeof value==="string"?value:value.url,scope).href.split("?")[0];
-  const cache={add:async value=>cached.set(key(value),{ok:true,cached:true}),match:async value=>cached.get(key(value)),put:async(value,response)=>cached.set(key(value),response)};
+  const cache={addAll:async values=>Promise.all(values.map(v=>cache.add(v))),add:async value=>cached.set(key(value),{ok:true,cached:true}),match:async value=>cached.get(key(value)),put:async(value,response)=>cached.set(key(value),response)};
   const swContext=vm.createContext({URL,Response,console,self:{registration:{scope},skipWaiting:()=>{},clients:{claim:async()=>{}},addEventListener:(event,fn)=>handlers[event]=fn},caches:{open:async()=>cache,keys:async()=>[],match:cache.match,delete:async()=>true},fetch:async()=>{fetches++;return {ok:true,clone:()=>({ok:true})};}});
   vm.runInContext(sw,swContext);
   let install; handlers.install({waitUntil:promise=>install=promise}); await install;
   assert.equal([...cached.keys()].filter(url=>url.includes("/assets/exercises/v"+spec.version+"/")||url.endsWith("/assets/exercises/v11.8.124/rope-triceps-pushdown.webp")||url.endsWith("/assets/exercises/v11.8.122/bulgarian-split-squat.webp")||url.includes("/assets/exercises/v11.8.134/")).length,47);
-  let response; handlers.fetch({request:{method:"GET",url:scope+files[0]},respondWith:promise=>response=promise});
+  let response; handlers.fetch({request:{method:"GET",headers:new Headers(),url:scope+files[0]},respondWith:promise=>response=promise});
   assert.equal((await response).cached,true); assert.equal(fetches,0);
   log("Service Worker speichert alle 47 Workout-Bildreferenzen und nutzt vorhandene Bilder ohne erneuten Download");
   console.log("Übungsbilder-Test bestanden.");

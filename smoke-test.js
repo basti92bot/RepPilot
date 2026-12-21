@@ -10,7 +10,7 @@ const progressionFeature = fs.readFileSync(path.join(root, "progression-feature.
 if(iconFreeApp.includes('WORKING_WEIGHT_KEY="reppilot-working-weights-v1"')&&iconFreeApp.includes("rememberWorkingWeight(e.name,s.weight)")&&iconFreeApp.includes('addEventListener("change",updateCurrentWorkingWeight)')){
   console.log("PASS: Korrigierte Arbeitsgewichte werden sofort und beim Satzabschluss gespeichert");
 }else throw new Error("Dauerhafte Gewichtsübernahme fehlt");
-if(iconFreeApp.includes("preferredWorkingWeight(name,p)")&&progressionFeature.includes("RepPilotWorkingWeights?.remember?.")){
+if(iconFreeApp.includes("preferredWorkingWeight(name,previous)")&&progressionFeature.includes("RepPilotWorkingWeights?.remember?.")){
   console.log("PASS: Startgewicht und Progressions-Übernahme verwenden den dauerhaften Arbeitswert");
 }else throw new Error("Gespeichertes Arbeitsgewicht wird nicht vollständig wiederverwendet");
 assert.ok(!iconFreeIndex.includes('id="exerciseIcon"'), "Übungs-Icon darf nicht im Titel stehen");
@@ -22,13 +22,12 @@ const homeAutoSave = fs.readFileSync(path.join(root,"home-workout-feature.js"),"
 const trainingImageResolver = fs.readFileSync(path.join(root,"training-images-feature.js"),"utf8");
 const workoutActions = fs.readFileSync(path.join(root,"workout-sticky-actions.js"),"utf8");
 const viewportFix = fs.readFileSync(path.join(root,"viewport-layout-fix.js"),"utf8");
-assert.ok(iconFreeApp.includes('else if(ei===active.exercises.length-1){finish()}'),"Krafttraining muss nach letztem Satz automatisch speichern");
-assert.ok(homeAutoSave.includes('else if(ei===active.exercises.length-1)finish();'),"Home Workout muss nach letztem Satz automatisch speichern");
-assert.ok(!iconFreeIndex.includes('finishWorkoutBtn')&&!workoutActions.includes('finishWorkoutBtn'),"Speicher-Button muss entfernt sein");
+require("node:child_process").execFileSync(process.execPath,["--test",path.join(root,"tests/training.test.cjs")],{stdio:"inherit"});
+assert.ok(iconFreeIndex.includes('id="saveWorkout"') && iconFreeApp.includes('$("saveWorkout").onclick=()=>finish()'),"Speichern nach Satzkorrektur fehlt");
 assert.ok(trainingImageResolver.includes('RepPilotExerciseImages.assetUrl(entry)'),"Training muss Bild-Overrides korrekt auflösen");
 assert.ok(iconFreeIndex.includes('viewport-layout-fix.js?v='),"iOS Viewport-Script muss eingebunden sein");
 assert.ok(viewportFix.includes('visualViewport')&&viewportFix.includes('getBoundingClientRect()'),"Viewport-Fix muss Display-Metriken prüfen");
-console.log("PASS: Automatischer Trainingsabschluss, Bildpfade und iOS-Navigation");
+console.log("PASS: Korrigierbarer Trainingsabschluss, Bildpfade und iOS-Navigation");
 
 const failures = [];
 const pass = label => console.log("PASS:", label);
@@ -529,7 +528,7 @@ try {
   new Function(planEditor);
   if(!index.includes("plan-editor-feature.js?v="+releaseVersion)) throw new Error("Planeditor fehlt in der App");
   if(!sw.includes("./plan-editor-feature.js?v="+releaseVersion)) throw new Error("Planeditor fehlt im PWA-Cache");
-  if(!iconFreeApp.includes("details?.restSeconds??REST")||!iconFreeApp.includes("details?.reps??REPS"))
+  if(!iconFreeApp.includes('details?.restSeconds??(id.startsWith("home-")?30:REST)')||!iconFreeApp.includes("details?.reps??REPS"))
     throw new Error("Individuelle Wiederholungen oder Pausen werden ignoriert");
   pass("Eigener Trainingsplan-Editor, Satzvorgaben und PWA-Cache");
 } catch(error){ fail("Trainingsplan-Editor",error.message); }

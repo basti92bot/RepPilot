@@ -368,7 +368,7 @@ const d=v=>new Date(v).toLocaleDateString("de-DE");
 const workingWeights=()=>{try{const x=JSON.parse(rpStore.getItem(WORKING_WEIGHT_KEY)||"{}");return x&&typeof x==="object"&&!Array.isArray(x)?x:{}}catch{return{}}};
 function rememberWorkingWeight(name,weight){const value=n(weight);if(!name||value<=0)return;const values=workingWeights();values[name]={weight:value,at:new Date().toISOString()};rpStore.setItem(WORKING_WEIGHT_KEY,JSON.stringify(values))}
 function preferredWorkingWeight(name,previous){const saved=workingWeights()[name],savedWeight=n(saved?.weight);if(!savedWeight)return previous.weight;const savedAt=Date.parse(saved?.at||"")||0,historyAt=Date.parse(previous.date||"")||0;return savedAt>historyAt?savedWeight:previous.weight}
-function updateCurrentWorkingWeight(){if(!active||phase!=="set"||active.id?.startsWith("home-"))return;const input=$("weightInput"),value=n(input?.value);if(!input||input.value.trim()===""||value<=0)return;const e=current();for(let i=si;i<e.sets.length;i++)if(!e.sets[i].done)e.sets[i].weight=value;checkpoint()}
+function updateCurrentWorkingWeight(){if(!active||phase!=="set"||active.id?.startsWith("home-"))return;const input=$("weightInput"),value=n(input?.value);if(!input||input.value.trim()===""||value<=0)return;const e=current();for(let i=si;i<e.sets.length;i++)if(!e.sets[i].done)e.sets[i].weight=value;checkpoint();rememberWorkingWeight(e.name,value)}
 window.RepPilotWorkingWeights={key:WORKING_WEIGHT_KEY,remember:rememberWorkingWeight,preferred:preferredWorkingWeight};
 function emo(name=""){name=name.toLowerCase();if(name.includes("bein")||name.includes("waden"))return"🦵";if(name.includes("rudern")||name.includes("lat")||name.includes("reverse")||name.includes("shrug"))return"🔙";if(name.includes("curl"))return"💪";if(name.includes("trizeps"))return"🔱";if(name.includes("hanging")||name.includes("crunch"))return"🔥";return"🏋️"}
 function vol(e){return e.sets.reduce((s,x)=>x.done?s+n(x.weight)*(x.reps||REPS):s,0)}
@@ -503,7 +503,7 @@ function completeSet(){
   Object.assign(s,{weight,reps,entered:true});
   undoPoint=structuredClone(snapshotWorkout());
   s.done=true;
-  if(!home)try{rememberWorkingWeight(e.name,weight)}catch{ $("draftError").hidden=false }
+  if(!home)try{rememberWorkingWeight(e.name,s.weight)}catch{ $("draftError").hidden=false }
   lastSet={name:e.name,no:si+1,weight,reps,timed:isTimedSet()};
   const next=e.sets.findIndex(set=>!set.done);
   if(next>=0){

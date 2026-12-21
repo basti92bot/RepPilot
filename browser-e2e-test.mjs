@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 
 const BASE = process.env.REPPILOT_BASE_URL || "http://127.0.0.1:4173";
-const VERSION = "11.8.137";
+const VERSION = "12.0.1";
 const CACHE = "reppilot-v" + VERSION.replaceAll(".", "-");
 const failures = [];
 const pass = label => console.log("PASS:", label);
@@ -22,6 +22,7 @@ const context = await browser.newContext({
 
 await context.addInitScript(() => {
   const session = {user:{id:"e2e-user",email:"e2e@reppilot.test",user_metadata:{reppilot_test:true}}};
+  localStorage.setItem("sb-tpuufwcywwhrggfptzpi-auth-token",JSON.stringify(session));
   const makeChain = () => {
     let proxy;
     const target = {
@@ -122,8 +123,8 @@ try {
   await page.locator("#rpOnboarding").waitFor({state:"hidden",timeout:10000});
   check(!(await page.locator("#rpOnboarding").isVisible()),"Onboarding lässt sich vollständig abschließen");
   const onboardingState=await page.evaluate(()=>({
-    profile:JSON.parse(localStorage.getItem("reppilot-user-profile")||"{}"),
-    plan:localStorage.getItem("reppilot-selected-training-plan")
+    profile:JSON.parse(rpStore.getItem("reppilot-user-profile")||"{}"),
+    plan:rpStore.getItem("reppilot-selected-training-plan")
   }));
   check(!!onboardingState.profile.onboardingCompletedAt,"Onboarding speichert Abschlusszeitpunkt");
   check(onboardingState.profile.trainingDaysPerWeek===3&&onboardingState.profile.trainingDays?.length===3,"Onboarding speichert Trainingshäufigkeit und Tage");
@@ -173,7 +174,7 @@ try {
   check(["Heute","Training","Verlauf","Profil"].every(x=>navLabels.includes(x)),"Alle vier Navigationstitel vorhanden",navLabels.join(", "));
 
   await page.evaluate(()=>{
-    localStorage.setItem("reppilot-selected-training-plan","muscle");
+    rpStore.setItem("reppilot-selected-training-plan","muscle");
     window.RepPilotTrainingPlan?.refresh?.();
   });
   const muscleWeek=await page.evaluate(()=>window.RepPilotTrainingPlan?.selectedWeek?.()||[]);
@@ -196,9 +197,9 @@ try {
   const planAudit=await page.evaluate(()=>window.RepPilotPlanQuality?.audit?.());
   check(planAudit?.ok===true,"Trainingsplan-Audit besteht",JSON.stringify(planAudit?.issues||[]));
   await page.evaluate(()=>{
-    localStorage.setItem("reppilot-selected-training-plan","personalized");
-    const current=JSON.parse(localStorage.getItem("reppilot-user-profile")||"{}");
-    localStorage.setItem("reppilot-user-profile",JSON.stringify({
+    rpStore.setItem("reppilot-selected-training-plan","personalized");
+    const current=JSON.parse(rpStore.getItem("reppilot-user-profile")||"{}");
+    rpStore.setItem("reppilot-user-profile",JSON.stringify({
       ...current,
       trainingFocus:"mixed",
       trainingDaysPerWeek:5,
@@ -276,7 +277,7 @@ try {
     }
   ];
   await page.evaluate(rows=>{
-    localStorage.setItem("reppilot-history-v11",JSON.stringify(rows));
+    rpStore.setItem("reppilot-history-v11",JSON.stringify(rows));
     if(typeof renderHistory==="function")renderHistory();
   },seed);
 
@@ -478,7 +479,7 @@ try {
   check((await activeView())==="home","Training lässt sich sauber abbrechen");
 
   const rememberedWeight=await page.evaluate(()=>{
-    const rows=JSON.parse(localStorage.getItem("reppilot-working-weights-v1")||"{}");
+    const rows=JSON.parse(rpStore.getItem("reppilot-working-weights-v1")||"{}");
     return Object.values(rows).find(row=>Number(row?.weight)===61);
   });
   check(Number(rememberedWeight?.weight)===61&&!!rememberedWeight?.at,"Korrigiertes Arbeitsgewicht wird sofort dauerhaft gespeichert",JSON.stringify(rememberedWeight));
@@ -540,17 +541,17 @@ try {
   }, CACHE);
   check(swState.supported,"Service Worker API verfügbar");
   check(swState.registrations===1,"Genau eine Service-Worker-Registrierung aktiv",JSON.stringify(swState));
-  check(swState.script.includes("sw.js?v=11.8.137"),"Aktiver Service Worker hat aktuelle Version",swState.script);
+  check(swState.script.includes("sw.js?v=12.0.1"),"Aktiver Service Worker hat aktuelle Version",swState.script);
   check(swState.keys.includes(CACHE),"Aktueller PWA-Cache vorhanden",swState.keys.join(","));
-  check(swState.requests.some(x=>x.includes("icon-192.png?v=11.8.137")),"192er Icon im Runtime-Cache");
-  check(swState.requests.some(x=>x.includes("icon-512.png?v=11.8.137")),"512er Icon im Runtime-Cache");
+  check(swState.requests.some(x=>x.includes("icon-192.png?v=12.0.1")),"192er Icon im Runtime-Cache");
+  check(swState.requests.some(x=>x.includes("icon-512.png?v=12.0.1")),"512er Icon im Runtime-Cache");
   check(swState.requests.filter(x=>x.includes("/assets/exercises/v11.8.120/")||x.includes("/assets/exercises/v11.8.124/rope-triceps-pushdown.webp")).length===43,"Alle 43 Übungsmotive im Runtime-Cache");
   check(swState.requests.filter(x=>x.includes("/assets/exercises/v11.8.122/")).length===15,"Alle 15 zusätzlichen Läufer-/Ski-Motive im Runtime-Cache");
   check(swState.requests.filter(x=>x.includes("/assets/exercises/v11.8.134/")).length===3,"Hack Squat, Abduktoren und Adduktoren im Runtime-Cache");
 
   // Manifest runtime fetch
   const manifestRuntime=await page.evaluate(async()=>{
-    const r=await fetch("./manifest.json?v=11.8.137",{cache:"no-store"});
+    const r=await fetch("./manifest.json?v=12.0.1",{cache:"no-store"});
     return {status:r.status,json:await r.json()};
   });
   check(manifestRuntime.status===200,"Manifest wird zur Laufzeit ausgeliefert");
@@ -578,7 +579,7 @@ try {
     await caches.open("reppilot-old-test-cache");
     const regs=await navigator.serviceWorker.getRegistrations();
     await Promise.all(regs.map(r=>r.unregister()));
-    const reg=await navigator.serviceWorker.register("./sw.js?v=11.8.137&reinstall=1",{updateViaCache:"none"});
+    const reg=await navigator.serviceWorker.register("./sw.js?v=12.0.1&reinstall=1",{updateViaCache:"none"});
     const worker=reg.installing||reg.waiting||reg.active;
     if(worker&&worker.state!=="activated"){
       await Promise.race([

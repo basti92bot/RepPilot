@@ -127,14 +127,16 @@ for(const file of externalJsFiles){
 if(externalSwRegistrations===0)pass("Keine zweite Service-Worker-Registrierung in externen Scripts");
 else fail("Keine zweite Service-Worker-Registrierung in externen Scripts","gefunden: "+externalSwRegistrations);
 
-if(sw.includes('caches.match("./index.html")'))pass("Offline-Navigation hat index.html Fallback");
+if(sw.includes('(await caches.open(CACHE)).match("./index.html")'))pass("Offline-Navigation hat index.html Fallback");
 else fail("Offline-Navigation hat index.html Fallback");
 
-if(sw.includes("keys.filter(key=>key!==CACHE)")&&sw.includes("caches.delete(key)"))pass("Alte App-Caches werden geloescht");
+if(sw.includes("keys.filter(key=>/^reppilot-v[0-9-]+$/.test(key)&&key!==CACHE)")&&sw.includes("caches.delete(key)"))pass("Alte App-Caches werden geloescht");
 else fail("Alte App-Caches werden geloescht");
 
 if(sw.includes("Promise.allSettled(ASSETS.map(asset=>cache.add(asset)))")){
   warn("Service Worker kann trotz fehlender Cache-Dateien aktivieren","Promise.allSettled");
+}else if(sw.includes("await cache.addAll(required)")&&sw.includes("const required=ASSETS.filter")){
+  pass("Service Worker erfordert alle Kernskripte und Styles vor Aktivierung");
 }else if(sw.includes("Promise.all(ASSETS.map(asset=>cache.add(asset)))")){
   pass("Service-Worker-Install bricht bei fehlendem Asset ab");
 }else{

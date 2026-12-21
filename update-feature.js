@@ -1,5 +1,5 @@
 (() => {
-  const VERSION="12.0.0";
+  const VERSION="12.0.1";
 
   const patchArmFocusDefinitions=()=>{
     const quality=window.RepPilotPlanQuality;

@@ -165,6 +165,7 @@
         exercise.sets.forEach(set => { if (!set.done) set.weight = rec.target; });
       }
       checkpoint();
+      window.RepPilotWorkingWeights?.remember?.(exercise.name,rec.target);
       btn.hidden = true;
       input.focus();
     };

@@ -121,7 +121,7 @@ test("legacy data requires opt-in and cannot be adopted twice",()=>{
 test("service worker preloads active bundle and ignores unrelated caches and private APIs",async()=>{
   const events={},removed=[];
   const ctx=vm.createContext({URL,self:{registration:{scope:"https://site.test/RepPilot/"},clients:{claim(){}},addEventListener:(name,fn)=>events[name]=fn},
-    caches:{keys:async()=>["other-app","reppilot-v11-8-138","reppilot-v12-0-0"],delete:k=>removed.push(k)}});
+    caches:{keys:async()=>["other-app","reppilot-v11-8-138","reppilot-v"+JSON.parse(source("version.json")).version.replaceAll(".","-")],delete:k=>removed.push(k)}});
   vm.runInContext(source("sw.js"),ctx);
   const assets=vm.runInContext("ASSETS",ctx);
   for(const [,asset] of html.matchAll(/src="([a-z0-9-]+\.js\?[^"]+)"/g))assert.ok(assets.includes("./"+asset),asset);
@@ -172,4 +172,11 @@ test("cloud results do not replace local target reps or duplicate pending rows",
   r('const row={uploadId:"same",pendingUpload:true,exercises:[{sets:[{done:true,weight:55,reps:7,targetReps:8}]}]};const result=RepPilotCloudHistory.mergeHistory([row],[{cloudId:"same"}])');
   assert.equal(r("result.length"),1);
   assert.equal(r("result[0].exercises[0].sets[0].targetReps"),8);
+});
+test("weight change survives cancellation before completing a set",()=>{
+  const data={};
+  const r=boot(data);
+  r('start("custom-test");$("weightInput").value=61;updateCurrentWorkingWeight();discardWorkout()');
+  assert.equal(boot(data)('start("custom-test");current().sets[0].weight'),61);
+  assert.equal(boot(data,"bob")('start("custom-test");current().sets[0].weight'),50);
 });
