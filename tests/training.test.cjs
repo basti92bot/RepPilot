@@ -138,3 +138,38 @@ test("weekly training volume uses the current Monday and actual reps",()=>{
   assert.match(markup,/Brust · 1 Satz/);
   assert.match(markup,/350 kg/);
 });
+test("progression requires two sessions meeting all rep targets",()=>{
+  const r=boot();
+  r(source("progression-feature.js").replace("  const renderProgression =","  window.testRec=recommendationFor; const renderProgression ="));
+  r('start("custom-test");function logTraining(day,reps){save([{startedAt:"2026-12-"+day,title:"Test",exercises:[{name:"Brustpresse",sets:[8,8,reps].map(n=>({weight:50,reps:n,done:true}))}]}])}');
+  assert.equal(r("logTraining(11,7);logTraining(12,7);testRec(current()).type"),"down");
+  assert.equal(r("logTraining(13,8);testRec(current()).type"),"hold");
+  assert.equal(r("logTraining(14,8);testRec(current()).target"),52.5);
+});
+test("run resumes from start time and stopped duration survives reload",()=>{
+  const data={};
+  function withRun(){
+    const r=boot(data);
+    r('window.callbacks=[];window.addEventListener=(n,f)=>{if(n==="load")callbacks.push(f)}');
+    r(source("run-feature.js").replace("  function ensureRunControls()","  window.track={startRunTracking,stopRunTracking,saveRunTracking};function ensureRunControls()"));
+    r("callbacks.forEach(f=>f())");
+    return r;
+  }
+  let r=withRun();
+  r('openRun("easy");track.startRunTracking()');
+  const first=r('JSON.parse(rpStore.getItem("run-draft")).uploadId');
+  r=withRun();
+  r("track.stopRunTracking()");
+  assert.equal(r('JSON.parse(rpStore.getItem("run-draft")).stopped'),true);
+  r=withRun();
+  r('$("runDistance").value=6;track.saveRunTracking()');
+  assert.equal(r("history()[0].uploadId"),first);
+  assert.equal(r("history()[0].distanceKm"),6);
+  assert.equal(r('rpStore.getItem("run-draft")'),null);
+});
+test("cloud results do not replace local target reps or duplicate pending rows",()=>{
+  const r=boot({},'alice',['cloud-history-feature.js']);
+  r('const row={uploadId:"same",pendingUpload:true,exercises:[{sets:[{done:true,weight:55,reps:7,targetReps:8}]}]};const result=RepPilotCloudHistory.mergeHistory([row],[{cloudId:"same"}])');
+  assert.equal(r("result.length"),1);
+  assert.equal(r("result[0].exercises[0].sets[0].targetReps"),8);
+});
