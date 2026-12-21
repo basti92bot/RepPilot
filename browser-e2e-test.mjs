@@ -543,8 +543,8 @@ try {
   check(swState.registrations===1,"Genau eine Service-Worker-Registrierung aktiv",JSON.stringify(swState));
   check(swState.script.includes(`sw.js?v=${VERSION}`),"Aktiver Service Worker hat aktuelle Version",swState.script);
   check(swState.keys.includes(CACHE),"Aktueller PWA-Cache vorhanden",swState.keys.join(","));
-  check(swState.requests.some(x=>x.includes("icon-192.png?v=11.8.137")),"192er Icon im Runtime-Cache");
-  check(swState.requests.some(x=>x.includes("icon-512.png?v=11.8.137")),"512er Icon im Runtime-Cache");
+  check(swState.requests.some(x=>x.includes(`icon-192.png?v=${VERSION}`)),"192er Icon im Runtime-Cache");
+  check(swState.requests.some(x=>x.includes(`icon-512.png?v=${VERSION}`)),"512er Icon im Runtime-Cache");
   check(swState.requests.filter(x=>x.includes("/assets/exercises/v11.8.120/")||x.includes("/assets/exercises/v11.8.124/rope-triceps-pushdown.webp")).length===43,"Alle 43 Übungsmotive im Runtime-Cache");
   check(swState.requests.filter(x=>x.includes("/assets/exercises/v11.8.122/")).length===15,"Alle 15 zusätzlichen Läufer-/Ski-Motive im Runtime-Cache");
   check(swState.requests.filter(x=>x.includes("/assets/exercises/v11.8.134/")).length===3,"Hack Squat, Abduktoren und Adduktoren im Runtime-Cache");
