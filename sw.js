@@ -1,5 +1,5 @@
-const CACHE="reppilot-v11-8-138";
-const VERSION="11.8.138";
+const CACHE="reppilot-v12-0-0";
+const VERSION="12.0.0";
 const EXERCISE_ASSET_FILES=[
   "abdominal-crunch-machine.webp",
   "bird-dog.webp",
@@ -71,63 +71,66 @@ const TRAINING_ASSET_FILES=[
 const TRAINING_ASSETS=TRAINING_ASSET_FILES.map(file=>"./assets/exercises/v11.8.122/"+file);
 const ALL_EXERCISE_ASSETS=[...EXERCISE_ASSETS,...TRAINING_ASSETS];
 const ASSETS=[
-  "./training-images-feature.js?v=11.8.138",
+  "./training-images-feature.js?v=12.0.0",
   "./training-image-manifest.json",
   "./install.html",
   "./index.html",
-  "./styles.css?v=11.8.138",
-  "./header-fix.css?v=11.8.138",
-  "./manifest.json?v=11.8.138",
-  "./icon-192.png?v=11.8.138",
-  "./icon-512.png?v=11.8.138",
-  "./reppilot-muscleman-logo-v11.8.26.png?v=11.8.138",
+  "./styles.css?v=12.0.0",
+  "./header-fix.css?v=12.0.0",
+  "./manifest.json?v=12.0.0",
+  "./icon-192.png?v=12.0.0",
+  "./icon-512.png?v=12.0.0",
+  "./reppilot-muscleman-logo-v11.8.26.png?v=12.0.0",
   "./reppilot-logo-old-stable.png?v=11.8.27",
-  "./auth.js?v=11.8.138",
-  "./storage-bridge.js?v=11.8.69",
-  "./app.js?v=11.8.138",
-  "./cloud-history-feature.js?v=11.8.64",
-  "./workout-fix.js?v=11.8.70",
-  "./run-feature.js?v=11.8.138",
-  "./run-dashboard-feature.js?v=11.8.34",
-  "./history-simple-feature.js?v=11.8.138",
-  "./profile-feature.js?v=11.8.138",
-  "./app-tour-feature.js?v=11.8.138",
-  "./apple-health-feature.js?v=11.8.138",
-  "./shortcut-health-feature.js?v=11.8.138",
-  "./bodyweight-auto.js?v=11.8.58",
-  "./training-plan-feature.js?v=11.8.138",
-  "./home-plan-card-hide.js?v=11.8.138",
-  "./personal-records-feature.js?v=11.8.71",
-  "./home-workout-feature.js?v=11.8.58",
-  "./training-hub-feature.js?v=11.8.138",
-  "./onboarding-feature.js?v=11.8.58",
-  "./progression-feature.js?v=11.8.138",
-  "./stretch-routine-feature.js?v=11.8.138",
-  "./timer-sound-feature.js?v=11.8.58",
-  "./navigation-fix.js?v=11.8.58",
-  "./workout-sticky-actions.js?v=11.8.138",
-  "./viewport-layout-fix.js?v=11.8.138",
-  "./day-exercise-overview.js?v=11.8.58",
-  "./pushup-feature.js?v=11.8.58",
-  "./plan-title-fix.js?v=11.8.58",
-  "./strength-test-feature.js?v=11.8.138",
-  "./battle-feature.js?v=11.8.138",
-  "./reset-feature.js?v=11.8.138",
-  "./training-plan-quality-feature.js?v=11.8.138",
-  "./exercise-images-feature.js?v=11.8.138",
-  "./exercise-catalog.js?v=11.8.138",
-  "./custom-plan-store.js?v=11.8.138",
-  "./plan-editor-feature.js?v=11.8.138",
-  "./update-feature.js?v=11.8.138"
+  "./auth.js?v=12.0.0",
+  "./storage-bridge.js?v=12.0.0",
+  "./training-sync.js?v=12.0.0",
+  "./app.js?v=12.0.0",
+  "./cloud-history-feature.js?v=12.0.0",
+  "./workout-fix.js?v=12.0.0",
+  "./run-feature.js?v=12.0.0",
+  "./run-dashboard-feature.js?v=12.0.0",
+  "./history-simple-feature.js?v=12.0.0",
+  "./profile-feature.js?v=12.0.0",
+  "./app-tour-feature.js?v=12.0.0",
+  "./apple-health-feature.js?v=12.0.0",
+  "./shortcut-health-feature.js?v=12.0.0",
+  "./bodyweight-auto.js?v=12.0.0",
+  "./training-plan-feature.js?v=12.0.0",
+  "./home-plan-card-hide.js?v=12.0.0",
+  "./home-workout-feature.js?v=12.0.0",
+  "./training-hub-feature.js?v=12.0.0",
+  "./onboarding-feature.js?v=12.0.0",
+  "./progression-feature.js?v=12.0.0",
+  "./stretch-routine-feature.js?v=12.0.0",
+  "./timer-sound-feature.js?v=12.0.0",
+  "./navigation-fix.js?v=12.0.0",
+  "./workout-sticky-actions.js?v=12.0.0",
+  "./viewport-layout-fix.js?v=12.0.0",
+  "./day-exercise-overview.js?v=12.0.0",
+  "./pushup-feature.js?v=12.0.0",
+  "./plan-title-fix.js?v=12.0.0",
+  "./strength-test-feature.js?v=12.0.0",
+  "./battle-feature.js?v=12.0.0",
+  "./reset-feature.js?v=12.0.0",
+  "./training-plan-quality-feature.js?v=12.0.0",
+  "./exercise-images-feature.js?v=12.0.0",
+  "./exercise-catalog.js?v=12.0.0",
+  "./custom-plan-store.js?v=12.0.0",
+  "./plan-editor-feature.js?v=12.0.0",
+  "./update-feature.js?v=12.0.0"
 ];
 
 self.addEventListener("install",event=>{
   self.skipWaiting();
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE);
-    await Promise.all(ASSETS.map(asset=>cache.add(asset)));
+    const required=ASSETS.filter(asset=>/\.(?:js|css|html)(?:\?|$)/.test(asset)&&asset!=="./install.html");
+    await cache.addAll(required);
+    await Promise.allSettled(ASSETS.filter(asset=>!required.includes(asset)).map(asset=>cache.add(asset)));
+    await Promise.allSettled(["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2","./stretch-images-v11.8.30.js?v=11.8.30"].map(asset=>cache.add(asset)));
     for(let start=0;start<ALL_EXERCISE_ASSETS.length;start+=4){
-      await Promise.all(ALL_EXERCISE_ASSETS.slice(start,start+4).map(asset=>cache.add(asset)));
+      await Promise.allSettled(ALL_EXERCISE_ASSETS.slice(start,start+4).map(asset=>cache.add(asset)));
     }
   })());
 });
@@ -135,13 +138,17 @@ self.addEventListener("install",event=>{
 self.addEventListener("activate",event=>{
   event.waitUntil((async()=>{
     const keys=await caches.keys();
-    await Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)));
+    await Promise.all(keys.filter(key=>/^reppilot-v[0-9-]+$/.test(key)&&key!==CACHE).map(key=>caches.delete(key)));
     await self.clients.claim();
   })());
 });
 
 self.addEventListener("fetch",event=>{
   if(event.request.method!=="GET")return;
+  const url=new URL(event.request.url);
+  const sdk=url.href==="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+  if(!sdk && (!url.href.startsWith(self.registration.scope)||event.request.headers.has("authorization")))return;
+  if(url.pathname.endsWith("/version.json"))return;
   if(event.request.url.startsWith(new URL("./assets/exercises/",self.registration.scope).href)){
     event.respondWith((async()=>{
       const cache=await caches.open(CACHE);
@@ -159,7 +166,7 @@ self.addEventListener("fetch",event=>{
         const fresh=await fetch(event.request,{cache:"no-store"});
         if(fresh.ok){const cache=await caches.open(CACHE);await cache.put("./index.html",fresh.clone());}
         return fresh;
-      }catch{return(await caches.match("./index.html"))||Response.error();}
+      }catch{return(await (await caches.open(CACHE)).match("./index.html"))||Response.error();}
     })());
     return;
   }
@@ -168,6 +175,6 @@ self.addEventListener("fetch",event=>{
       const fresh=await fetch(event.request,{cache:"no-store"});
       if(fresh.ok){const cache=await caches.open(CACHE);await cache.put(event.request,fresh.clone());}
       return fresh;
-    }catch{return(await caches.match(event.request))||Response.error();}
+    }catch{return(await (await caches.open(CACHE)).match(event.request))||Response.error();}
   })());
 });

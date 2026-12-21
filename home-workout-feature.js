@@ -40,43 +40,6 @@
     toggleHomeSetUi();
   };
 
-  const baseBeginRest=beginRest;
-  beginRest=function(next){
-    if(!isHomeWorkout())return baseBeginRest(next);
-    cancelRest();
-    afterRest=next;
-    restTotal=HOME_REST_SECONDS;
-    restEnd=Date.now()+HOME_REST_SECONDS*1000;
-    phase="rest";
-    renderWorkout();
-    timer=setInterval(updateRest,250);
-  };
-
-  const baseRenderRest=renderRest;
-  renderRest=function(){
-    if(!isHomeWorkout())return baseRenderRest();
-    document.getElementById("restSetSummary").textContent=`${lastSet.name}: Satz ${lastSet.no} erledigt`;
-    document.getElementById("restNext").textContent=afterRest.type==="set"?`Danach: Satz ${afterRest.index+1}`:ei<active.exercises.length-1?`Danach: ${active.exercises[ei+1].name}`:"Danach: Trainingsabschluss.";
-    updateRest();
-  };
-
-  const baseCompleteSet=completeSet;
-  function completeHomeSet(){
-    if(!active||phase!=="set")return;
-    const e=current(),s=e.sets[si];
-    s.weight=0;
-    s.reps=isTimedCore(e.name)?30:REPS;
-    s.done=true;
-    lastSet={name:e.name,no:si+1,weight:0};
-    if(si<e.sets.length-1)beginRest({type:"set",index:si+1});
-    else if(ei===active.exercises.length-1)finish();
-    else beginRest({type:"complete"});
-  }
-  completeSet=function(){
-    if(isHomeWorkout())return completeHomeSet();
-    return baseCompleteSet();
-  };
-
   const baseRenderComplete=renderComplete;
   renderComplete=function(){
     if(!isHomeWorkout()){
@@ -89,7 +52,7 @@
     document.getElementById("completedExercise").textContent=e.name;
     document.getElementById("exerciseSummary").textContent=`${e.sets.filter(x=>x.done).length} Sätze abgeschlossen`;
     const has=ei<active.exercises.length-1;
-    if(!has){finish();return;}
+    if(!has){document.getElementById("nextExerciseBlock").hidden=true;return;}
     document.getElementById("nextExerciseBlock").hidden=false;
     const skip=document.getElementById("skipNextBtn");
     if(skip)skip.style.display="none";

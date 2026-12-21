@@ -13,7 +13,7 @@
   }
   async function user(){
     const c=window.repPilotSupabase;if(!c)return null;
-    const {data}=await c.auth.getUser();return data?.user||null;
+    const {data}=await c.auth.getUser();return data?.user?.id===rpStore.owner?data.user:null;
   }
   async function copy(text){
     try{await navigator.clipboard.writeText(text);return true}catch{
@@ -60,18 +60,18 @@
   function feedback(text){const el=document.getElementById("shortcutHealthFeedback");if(el)el.textContent=text;setTimeout(()=>{if(el&&el.textContent===text)el.textContent=""},3000)}
   async function createToken(force=false){
     const c=window.repPilotSupabase,u=await user();if(!c||!u){feedback("Bitte zuerst in RepPilot anmelden.");return null}
-    const existing=localStorage.getItem(TOKEN_KEY);if(existing&&!force)return existing;
+    const existing=rpStore.getItem(TOKEN_KEY);if(existing&&!force)return existing;
     const token=makeToken(),hash=await sha256(token);
     const {error}=await c.from("health_shortcut_tokens").upsert({user_id:u.id,token_hash:hash,label:"iPhone Kurzbefehle"},{onConflict:"user_id"});
     if(error){feedback(`Schlüssel konnte nicht erstellt werden: ${error.message}`);return null}
-    localStorage.setItem(TOKEN_KEY,token);refresh();return token;
+    rpStore.setItem(TOKEN_KEY,token);refresh();return token;
   }
   async function createOrCopyToken(){
     const token=await createToken(false);if(!token)return;
     feedback(await copy(token)?"Schlüssel kopiert ✓":"Schlüssel erstellt – Kopieren nicht möglich");
   }
   async function refresh(){
-    const token=localStorage.getItem(TOKEN_KEY),status=document.getElementById("shortcutHealthStatus"),btn=document.getElementById("shortcutTokenBtn"),regen=document.getElementById("shortcutRegenerateBtn");
+    const token=rpStore.getItem(TOKEN_KEY),status=document.getElementById("shortcutHealthStatus"),btn=document.getElementById("shortcutTokenBtn"),regen=document.getElementById("shortcutRegenerateBtn");
     if(!status||!btn||!regen)return;
     if(token){status.className="shortcut-health-status ready";status.querySelector("span:last-child").textContent="Bereit für Kurzbefehle";btn.textContent="Schlüssel kopieren";regen.hidden=false}
     else{status.className="shortcut-health-status";status.querySelector("span:last-child").textContent="Nicht eingerichtet";btn.textContent="Schlüssel erstellen";regen.hidden=true}

@@ -2,7 +2,7 @@
   const VERSION="11.8.54";
   function getWeight() {
     try {
-      const p = JSON.parse(localStorage.getItem("reppilot-user-profile") || "{}");
+      const p = JSON.parse(rpStore.getItem("reppilot-user-profile") || "{}");
       return Number(p?.weightKg || 0);
     } catch { return 0; }
   }

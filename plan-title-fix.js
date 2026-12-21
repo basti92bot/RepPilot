@@ -16,12 +16,12 @@
   function patchStoredNames(){
     try{
       const keys=[];
-      for(let i=0;i<localStorage.length;i++){
-        const key=localStorage.key(i);
+      for(let i=0;i<rpStore.length;i++){
+        const key=rpStore.key(i);
         if(key&&key.startsWith("reppilot-history"))keys.push(key);
       }
       keys.forEach(key=>{
-        const raw=localStorage.getItem(key);if(!raw)return;
+        const raw=rpStore.getItem(key);if(!raw)return;
         const rows=JSON.parse(raw);let changed=false;
         if(Array.isArray(rows))rows.forEach(workout=>{
           (workout?.exercises||[]).forEach(exercise=>{
@@ -29,12 +29,12 @@
             if(next&&next!==exercise?.name){exercise.name=next;changed=true;}
           });
         });
-        if(changed)localStorage.setItem(key,JSON.stringify(rows));
+        if(changed)rpStore.setItem(key,JSON.stringify(rows));
       });
     }catch(e){console.warn("Bevorzugte Übungsnamen konnten im Verlauf nicht migriert werden",e)}
 
     try{
-      const raw=localStorage.getItem(STRENGTH_KEY);if(!raw)return;
+      const raw=rpStore.getItem(STRENGTH_KEY);if(!raw)return;
       const rows=JSON.parse(raw);let changed=false;
       if(Array.isArray(rows))rows.forEach(item=>{
         if(typeof item?.exercise!=="string")return;
@@ -42,7 +42,7 @@
         const next=preferredName(item.exercise);
         if(next!==item.exercise){item.exercise=next;changed=true;}
       });
-      if(changed)localStorage.setItem(STRENGTH_KEY,JSON.stringify(rows));
+      if(changed)rpStore.setItem(STRENGTH_KEY,JSON.stringify(rows));
     }catch(e){console.warn("Bevorzugte Übungsnamen konnten in Krafttests nicht migriert werden",e)}
   }
 

@@ -59,19 +59,19 @@
     }catch{return new Set()}
   }
   function tracked(name){return trackedNames().has(name);}
-  function battleTestNames(){try{return new Set(JSON.parse(localStorage.getItem(BATTLE_TEST_KEY)||"[]"))}catch{return new Set()}}
-  function requestBattleTest(name){const normalized=normalizeName(name);if(!normalized||!tracked(normalized))return false;const names=battleTestNames();names.add(normalized);localStorage.setItem(BATTLE_TEST_KEY,JSON.stringify([...names]));markPlanDue();return true;}
-  function clearBattleTest(name){const names=battleTestNames();names.delete(normalizeName(name));localStorage.setItem(BATTLE_TEST_KEY,JSON.stringify([...names]));}
-  function read(){try{const data=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(data)?data:[]}catch{return []}}
-  function write(data){localStorage.setItem(KEY,JSON.stringify(data));}
-  function readState(){try{const data=JSON.parse(localStorage.getItem(STATE_KEY)||"{}");return data&&typeof data==="object"&&!Array.isArray(data)?data:{}}catch{return{}}}
-  function writeState(data){localStorage.setItem(STATE_KEY,JSON.stringify(data));}
+  function battleTestNames(){try{return new Set(JSON.parse(rpStore.getItem(BATTLE_TEST_KEY)||"[]"))}catch{return new Set()}}
+  function requestBattleTest(name){const normalized=normalizeName(name);if(!normalized||!tracked(normalized))return false;const names=battleTestNames();names.add(normalized);rpStore.setItem(BATTLE_TEST_KEY,JSON.stringify([...names]));markPlanDue();return true;}
+  function clearBattleTest(name){const names=battleTestNames();names.delete(normalizeName(name));rpStore.setItem(BATTLE_TEST_KEY,JSON.stringify([...names]));}
+  function read(){try{const data=JSON.parse(rpStore.getItem(KEY)||"[]");return Array.isArray(data)?data:[]}catch{return []}}
+  function write(data){rpStore.setItem(KEY,JSON.stringify(data));}
+  function readState(){try{const data=JSON.parse(rpStore.getItem(STATE_KEY)||"{}");return data&&typeof data==="object"&&!Array.isArray(data)?data:{}}catch{return{}}}
+  function writeState(data){rpStore.setItem(STATE_KEY,JSON.stringify(data));}
   let cloudSyncPromise=null;
   async function cloudUser(){
     const client=window.repPilotSupabase;
     if(!client)return null;
     const{data}=await client.auth.getUser();
-    return data?.user||null;
+    return data?.user?.id===rpStore.owner?data.user:null;
   }
   function mergeRecords(base,incoming){
     const map=new Map();
@@ -284,7 +284,7 @@
     box=document.createElement("div");box.id="strengthAppliedHint";box.hidden=true;anchor.insertAdjacentElement("afterend",box);return box;
   }
   function currentExercise(){try{return typeof current==="function"?current():null}catch{return null}}
-  function currentTargetReps(){const e=currentExercise();return Number(e?.sets?.[0]?.reps||10)||10;}
+  function currentTargetReps(){const e=currentExercise();return Number(e?.sets?.[0]?.targetReps||10)||10;}
   function currentPreview(){
     const name=currentExercise()?.name||"",workoutId=currentWorkoutId(),body=isBodyweight(name,workoutId);
     const weight=Number(document.getElementById("strengthInlineWeight")?.value||0),reps=Math.floor(Number(document.getElementById("strengthInlineReps")?.value||0));
@@ -347,7 +347,7 @@
       alert("Kraftmessung konnte nicht sicher gespeichert werden. Bitte erneut versuchen.");
       return;
     }
-    resetPanelState();hideInline();markPlanDue();if(typeof renderSet==="function")renderSet();window.RepPilotStickyActions?.refresh?.();
+    resetPanelState();hideInline();checkpoint();markPlanDue();if(typeof renderSet==="function")renderSet();window.RepPilotStickyActions?.refresh?.();
   }
 
   function skipInline(){
@@ -387,7 +387,7 @@
   function install(){
     ensureStyles();removeStandalone();ensureInlinePanel();ensureAppliedHint();
     if(typeof renderSet==="function"&&!window.__repPilotInlineStrengthInstalled){window.__repPilotInlineStrengthInstalled=true;const baseRenderSet=renderSet;renderSet=function(){const result=baseRenderSet.apply(this,arguments);try{applyInline();}catch(error){console.warn("Kraftmessung konnte nicht gerendert werden",error)}return result;};}
-    if(typeof finish==="function"&&!window.__repPilotStrengthFinishInstalled){window.__repPilotStrengthFinishInstalled=true;const baseFinish=finish;finish=function(){const workout=typeof active!=="undefined"?active:null,completeCycle=cycleCompleteForWorkout(workout),completedAt=new Date().toISOString();const result=baseFinish.apply(this,arguments);if(completeCycle)markCycleComplete(completedAt);return result;};}
+    if(typeof finish==="function"&&!window.__repPilotStrengthFinishInstalled){window.__repPilotStrengthFinishInstalled=true;const baseFinish=finish;finish=function(){const workout=typeof active!=="undefined"?active:null,completeCycle=cycleCompleteForWorkout(workout),completedAt=new Date().toISOString();const result=baseFinish.apply(this,arguments);if(completeCycle&&!active)markCycleComplete(completedAt);return result;};}
     const plan=document.getElementById("plan");if(plan)new MutationObserver(()=>queueMicrotask(markPlanDue)).observe(plan,{childList:true,subtree:true});markPlanDue();try{if(typeof active!=="undefined"&&active&&typeof phase!=="undefined"&&phase==="set")applyInline();}catch{}
     setTimeout(()=>syncStrengthCloud(),150);
     window.repPilotSupabase?.auth?.onAuthStateChange(()=>setTimeout(()=>syncStrengthCloud(),100));

@@ -28,10 +28,10 @@
   };
 
   const readLocal = () => {
-    try { const rows = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); return Array.isArray(rows) ? rows : []; }
+    try { const rows = JSON.parse(rpStore.getItem(HISTORY_KEY) || "[]"); return Array.isArray(rows) ? rows : []; }
     catch { return []; }
   };
-  const writeLocal = rows => localStorage.setItem(HISTORY_KEY, JSON.stringify(rows));
+  const writeLocal = rows => rpStore.setItem(HISTORY_KEY, JSON.stringify(rows));
   const normalizeName = name => NAME_MAP[String(name || "")] || String(name || "");
   const time = value => { const ms = Date.parse(value || ""); return Number.isFinite(ms) ? ms : 0; };
   const norm = value => String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
@@ -117,7 +117,8 @@
   }
 
   function sameEntry(a,b) {
-    if (a?.cloudId && b?.cloudId && a.cloudId === b.cloudId) return true;
+    if ((a?.uploadId || a?.cloudId) && (b?.uploadId || b?.cloudId))
+      return (a.uploadId || a.cloudId) === (b.uploadId || b.cloudId);
     if (a?.healthkitUuid && b?.healthkitUuid && a.healthkitUuid === b.healthkitUuid) return true;
     const typeA = a?.type === "run" ? "run" : "strength";
     const typeB = b?.type === "run" ? "run" : "strength";
@@ -135,34 +136,38 @@
     const merged = cleanLocal(localRows).slice();
     for (const row of cloudRows) {
       if (!row) continue;
-      if (!merged.some(existing => sameEntry(existing,row))) merged.push(row);
+      const index=merged.findIndex(existing=>sameEntry(existing,row));
+      if(index<0)merged.push(row);
+      else if(merged[index].cloudId===row.cloudId && !merged[index].uploadId)merged[index]=row;
     }
     merged.sort((a,b) => time(a?.finishedAt || a?.startedAt) - time(b?.finishedAt || b?.startedAt));
     return merged;
   }
 
-  async function fetchCloudRows(client,userId) {
-    const [{data:workouts,error:workoutError},{data:runs,error:runError}] = await Promise.all([
-      client.from("workouts").select("id,title,started_at,finished_at,total_volume").eq("user_id",userId).order("started_at",{ascending:true}).limit(500),
-      client.from("runs").select("id,run_type,started_at,finished_at,distance_km,duration_seconds,pace_seconds_per_km").eq("user_id",userId).order("started_at",{ascending:true}).limit(500)
-    ]);
-    if (workoutError) throw workoutError;
-    if (runError) throw runError;
-
-    const workoutIds = (workouts || []).map(w => w.id);
-    let exercises = [], sets = [];
-    if (workoutIds.length) {
-      const {data,error} = await client.from("workout_exercises").select("id,workout_id,exercise_name,position").in("workout_id",workoutIds).order("position",{ascending:true});
-      if (error) throw error;
-      exercises = data || [];
-      const exerciseIds = exercises.map(e => e.id);
-      if (exerciseIds.length) {
-        const result = await client.from("workout_sets").select("id,workout_exercise_id,set_number,weight,reps,completed_at").in("workout_exercise_id",exerciseIds).order("set_number",{ascending:true});
-        if (result.error) throw result.error;
-        sets = result.data || [];
-      }
+  async function pages(makeQuery){
+    const rows=[];
+    for(let offset=0;;offset+=500){
+      const {data,error}=await makeQuery().order("id").range(offset,offset+499);
+      if(error)throw error;
+      rows.push(...data);
+      if(data.length<500)return rows;
     }
-
+  }
+  async function children(client,table,fields,key,parents){
+    const rows=[];
+    for(let start=0;start<parents.length;start+=100){
+      const ids=parents.slice(start,start+100).map(row=>row.id);
+      rows.push(...await pages(()=>client.from(table).select(fields).in(key,ids)));
+    }
+    return rows;
+  }
+  async function fetchCloudRows(client,userId) {
+    const [workouts,runs]=await Promise.all([
+      pages(()=>client.from("workouts").select("id,title,started_at,finished_at,total_volume").eq("user_id",userId)),
+      pages(()=>client.from("runs").select("id,run_type,started_at,finished_at,distance_km,duration_seconds,pace_seconds_per_km").eq("user_id",userId))
+    ]);
+    const exercises=await children(client,"workout_exercises","id,workout_id,exercise_name,position","workout_id",workouts);
+    const sets=await children(client,"workout_sets","id,workout_exercise_id,set_number,weight,reps,completed_at","workout_exercise_id",exercises);
     const strength = (workouts || []).map(w => workoutToHistory(w,exercises,sets)).filter(Boolean);
     const validRuns = (runs || []).map(runToHistory).filter(Boolean);
     return [...strength,...validRuns];
@@ -177,12 +182,12 @@
     lastSync = Date.now();
     try {
       const {data,error} = await client.auth.getUser();
-      if (error || !data?.user) return null;
+      if (error || data?.user?.id!==rpStore.owner) return null;
       const cloudRows = await fetchCloudRows(client,data.user.id);
       const before = readLocal();
       const after = mergeHistory(before,cloudRows);
       writeLocal(after);
-      localStorage.setItem(SYNC_KEY,JSON.stringify({at:new Date().toISOString(),cloud:cloudRows.length,before:before.length,after:after.length}));
+      rpStore.setItem(SYNC_KEY,JSON.stringify({at:new Date().toISOString(),cloud:cloudRows.length,before:before.length,after:after.length}));
       try { if (typeof renderHistory === "function") renderHistory(); } catch {}
       try { if (typeof renderHome === "function") renderHome(); } catch {}
       try { window.RepPilotPersonalRecords?.refresh?.(); } catch {}

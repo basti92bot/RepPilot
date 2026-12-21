@@ -157,7 +157,7 @@
 
   function start(force = false) {
     if (active) return;
-    if (!force && localStorage.getItem(SEEN_KEY) === "1") return;
+    if (!force && rpStore.getItem(SEEN_KEY) === "1") return;
     active = true;
     index = 0;
     const root = ensureRoot();
@@ -166,7 +166,7 @@
   }
 
   function finish() {
-    localStorage.setItem(SEEN_KEY, "1");
+    rpStore.setItem(SEEN_KEY, "1");
     active = false;
     const root = ensureRoot();
     root.hidden = true;
@@ -201,7 +201,7 @@
   }
 
   function scheduleAutoStart() {
-    if (!isStandalone() || localStorage.getItem(SEEN_KEY) === "1") return;
+    if (!isStandalone() || rpStore.getItem(SEEN_KEY) === "1") return;
     clearInterval(retryTimer);
     retryTimer = setInterval(() => {
       injectReplayButton();
@@ -227,7 +227,7 @@
     window.RepPilotAppTour = {
       version: VERSION,
       start: () => start(true),
-      reset: () => localStorage.removeItem(SEEN_KEY)
+      reset: () => rpStore.removeItem(SEEN_KEY)
     };
   }
 

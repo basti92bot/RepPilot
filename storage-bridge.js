@@ -12,10 +12,17 @@
     "reppilot-apple-health-sync"
   ];
 
-  const nativeGet = Storage.prototype.getItem;
-  const nativeSet = Storage.prototype.setItem;
-  const nativeRemove = Storage.prototype.removeItem;
-  const nativeClear = Storage.prototype.clear;
+  // Keep the namespace fixed for the lifetime of the page, including async callbacks.
+  let owner = "";
+  try {
+    owner = JSON.parse(localStorage.getItem("sb-tpuufwcywwhrggfptzpi-auth-token"))?.user?.id || "";
+  } catch {}
+  const prefix = "rp12:" + (owner || "guest") + ":";
+  const keys = () => Object.keys(localStorage).filter(k=>k.startsWith(prefix)).map(k=>k.slice(prefix.length));
+  const store = window.rpStore = {owner, key:i=>keys()[i], get length(){return keys().length}};
+  function nativeGet(key){return localStorage.getItem(prefix+key)}
+  function nativeSet(key,value){localStorage.setItem(prefix+key,value)}
+  function nativeRemove(key){localStorage.removeItem(prefix+key)}
   let destructiveWriteAllowed = false;
 
   const parseArray = raw => {
@@ -57,6 +64,7 @@
 
   const historyIdentity = entry => {
     if (entry?.healthkitUuid) return `health:${entry.healthkitUuid}`;
+    if (entry?.uploadId) return `upload:${entry.uploadId}`;
     if (entry?.cloudId) return `cloud:${entry.cloudId}`;
     const type = entry?.type === "run" ? "run" : "strength";
     const started = entry?.startedAt || entry?.finishedAt || "";
@@ -113,8 +121,8 @@
 
   const rawHistoryKeys = () => {
     const keys = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
+    for (let i = 0; i < store.length; i++) {
+      const key = store.key(i);
       if (key && key.startsWith(HISTORY_PREFIX)) keys.push(key);
     }
     if (!keys.includes(STABLE_HISTORY_KEY)) keys.unshift(STABLE_HISTORY_KEY);
@@ -123,7 +131,7 @@
 
   const readBackup = () => {
     try {
-      const value = JSON.parse(nativeGet.call(localStorage, BACKUP_KEY) || "{}");
+      const value = JSON.parse(nativeGet(BACKUP_KEY) || "{}");
       return value && typeof value === "object" ? value : {};
     } catch {
       return {};
@@ -131,16 +139,19 @@
   };
 
   const writeBackup = () => {
+    try{persistBackup()}catch(error){console.warn("Lokales Zweitbackup fehlgeschlagen",error?.name)}
+  };
+  const persistBackup = () => {
     if (destructiveWriteAllowed) return;
-    const historyRows = parseArray(nativeGet.call(localStorage, STABLE_HISTORY_KEY));
-    const strengthRows = parseArray(nativeGet.call(localStorage, STRENGTH_KEY));
-    const strengthState = parseObject(nativeGet.call(localStorage, STRENGTH_STATE_KEY));
+    const historyRows = parseArray(nativeGet(STABLE_HISTORY_KEY));
+    const strengthRows = parseArray(nativeGet(STRENGTH_KEY));
+    const strengthState = parseObject(nativeGet(STRENGTH_STATE_KEY));
     const existing = readBackup();
     const mergedHistory = mergeHistory(existing.history || [], historyRows);
     const mergedStrength = mergeStrength(existing.strengthTests || [], strengthRows);
     const mergedStrengthState = { ...(existing.strengthState || {}), ...strengthState };
     if (!mergedHistory.length && !mergedStrength.length && !existing.updatedAt) return;
-    nativeSet.call(localStorage, BACKUP_KEY, JSON.stringify({
+    nativeSet(BACKUP_KEY, JSON.stringify({
       schema: 1,
       version: VERSION,
       updatedAt: new Date().toISOString(),
@@ -155,21 +166,21 @@
       const backup = readBackup();
       let mergedHistory = Array.isArray(backup.history) ? backup.history : [];
       for (const key of rawHistoryKeys()) {
-        mergedHistory = mergeHistory(mergedHistory, parseArray(nativeGet.call(localStorage, key)));
+        mergedHistory = mergeHistory(mergedHistory, parseArray(nativeGet(key)));
       }
       if (mergedHistory.length) {
-        nativeSet.call(localStorage, STABLE_HISTORY_KEY, JSON.stringify(mergedHistory));
+        nativeSet(STABLE_HISTORY_KEY, JSON.stringify(mergedHistory));
       }
 
-      const currentStrength = parseArray(nativeGet.call(localStorage, STRENGTH_KEY));
+      const currentStrength = parseArray(nativeGet(STRENGTH_KEY));
       const mergedStrength = mergeStrength(backup.strengthTests || [], currentStrength);
       if (mergedStrength.length) {
-        nativeSet.call(localStorage, STRENGTH_KEY, JSON.stringify(mergedStrength));
+        nativeSet(STRENGTH_KEY, JSON.stringify(mergedStrength));
       }
-      const currentStrengthState = parseObject(nativeGet.call(localStorage, STRENGTH_STATE_KEY));
+      const currentStrengthState = parseObject(nativeGet(STRENGTH_STATE_KEY));
       const mergedStrengthState = { ...(backup.strengthState || {}), ...currentStrengthState };
       if (Object.keys(mergedStrengthState).length) {
-        nativeSet.call(localStorage, STRENGTH_STATE_KEY, JSON.stringify(mergedStrengthState));
+        nativeSet(STRENGTH_STATE_KEY, JSON.stringify(mergedStrengthState));
       }
       writeBackup();
     } catch (error) {
@@ -177,88 +188,100 @@
     }
   };
 
+  // Old installations stored records without an owner. Never upload them implicitly.
+  const legacyKeys = () => Object.keys(localStorage).filter(k=>k.startsWith(HISTORY_PREFIX) ||
+    [BACKUP_KEY,STRENGTH_KEY,STRENGTH_STATE_KEY,"reppilot-working-weights-v1","reppilot-weight-history","reppilot-user-profile","reppilot-selected-training-plan"].includes(k));
+  store.offerImport = session => {
+    const button=document.getElementById("rpImport");
+    if(!button || !owner || session?.user?.id!==owner || session.user.user_metadata?.reppilot_test ||
+       localStorage.getItem("rp12-import-owner") || !legacyKeys().length)return;
+    button.hidden=false;
+    button.onclick=()=>{
+      if(!confirm("Gehören ALLE alten Trainingsdaten auf diesem Gerät zu "+session.user.email+"? Kraftmessungen werden mit diesem Konto synchronisiert. Bei gemeinsam genutzten Geräten nur eindeutig eigene Daten übernehmen."))return;
+      if(localStorage.getItem("rp12-import-owner"))return;
+      try{
+        const backup=parseObject(localStorage.getItem(BACKUP_KEY));
+        let rows=backup.history||[];
+        for(const key of legacyKeys()){
+          if(key.startsWith(HISTORY_PREFIX))rows=mergeHistory(rows,parseArray(localStorage.getItem(key)));
+          else if(![BACKUP_KEY,STRENGTH_KEY,STRENGTH_STATE_KEY].includes(key)&&!nativeGet(key))nativeSet(key,localStorage.getItem(key));
+        }
+        const combined=window.RepPilotCloudHistory.mergeHistory(rows,parseArray(nativeGet(STABLE_HISTORY_KEY)));
+        nativeSet(STABLE_HISTORY_KEY,JSON.stringify(combined));
+        store.setItem(STRENGTH_KEY,JSON.stringify(mergeStrength(backup.strengthTests,parseArray(localStorage.getItem(STRENGTH_KEY)))));
+        store.setItem(STRENGTH_STATE_KEY,JSON.stringify({...backup.strengthState,...parseObject(localStorage.getItem(STRENGTH_STATE_KEY)),...parseObject(nativeGet(STRENGTH_STATE_KEY))}));
+        writeBackup();
+        localStorage.setItem("rp12-import-owner",owner);
+        location.reload();
+      }catch{alert("Übernahme unvollständig. Die ursprünglichen Daten bleiben erhalten. Bitte Speicherplatz prüfen.")}
+    };
+  };
   restoreAndMigrate();
 
-  Storage.prototype.getItem = function(key) {
-    return nativeGet.call(this, normalizeHistoryKey(key));
+  store.getItem = function(key) {
+    return nativeGet(normalizeHistoryKey(key));
   };
 
-  Storage.prototype.setItem = function(key, value) {
+  store.setItem = function(key, value) {
     const normalizedKey = normalizeHistoryKey(key);
-    if (this !== localStorage || destructiveWriteAllowed) {
-      return nativeSet.call(this, normalizedKey, value);
+    if (destructiveWriteAllowed) {
+      return nativeSet(normalizedKey, value);
     }
 
     if (normalizedKey === STABLE_HISTORY_KEY) {
-      const existing = parseArray(nativeGet.call(localStorage, STABLE_HISTORY_KEY));
+      const existing = parseArray(nativeGet(STABLE_HISTORY_KEY));
       const incoming = parseArray(value);
       if (existing.length || incoming.length) {
         const merged = mergeHistory(existing, incoming);
-        const result = nativeSet.call(localStorage, STABLE_HISTORY_KEY, JSON.stringify(merged));
+        const result = nativeSet(STABLE_HISTORY_KEY, JSON.stringify(merged));
         writeBackup();
         return result;
       }
     }
 
     if (normalizedKey === STRENGTH_KEY) {
-      const existing = parseArray(nativeGet.call(localStorage, STRENGTH_KEY));
+      const existing = parseArray(nativeGet(STRENGTH_KEY));
       const incoming = parseArray(value);
       if (existing.length || incoming.length) {
         const merged = mergeStrength(existing, incoming);
-        const result = nativeSet.call(localStorage, STRENGTH_KEY, JSON.stringify(merged));
+        const result = nativeSet(STRENGTH_KEY, JSON.stringify(merged));
         writeBackup();
         return result;
       }
     }
 
     if (normalizedKey === STRENGTH_STATE_KEY) {
-      const existing = parseObject(nativeGet.call(localStorage, STRENGTH_STATE_KEY));
+      const existing = parseObject(nativeGet(STRENGTH_STATE_KEY));
       const incoming = parseObject(value);
-      const result = nativeSet.call(localStorage, STRENGTH_STATE_KEY, JSON.stringify({ ...existing, ...incoming }));
+      const result = nativeSet(STRENGTH_STATE_KEY, JSON.stringify({ ...existing, ...incoming }));
       writeBackup();
       return result;
     }
 
-    return nativeSet.call(this, normalizedKey, value);
+    return nativeSet(normalizedKey, value);
   };
 
-  Storage.prototype.removeItem = function(key) {
+  store.removeItem = function(key) {
     const normalizedKey = normalizeHistoryKey(key);
-    if (this === localStorage && !destructiveWriteAllowed &&
+    if (!destructiveWriteAllowed &&
         (normalizedKey === STABLE_HISTORY_KEY || normalizedKey === STRENGTH_KEY || normalizedKey === STRENGTH_STATE_KEY || normalizedKey === BACKUP_KEY)) {
       console.warn(`RepPilot schützt Trainingsdaten vor automatischem Löschen: ${normalizedKey}`);
       return;
     }
-    return nativeRemove.call(this, normalizedKey);
-  };
-
-  Storage.prototype.clear = function() {
-    if (this !== localStorage || destructiveWriteAllowed) {
-      return nativeClear.call(this);
-    }
-    const historyRaw = nativeGet.call(localStorage, STABLE_HISTORY_KEY);
-    const strengthRaw = nativeGet.call(localStorage, STRENGTH_KEY);
-    const strengthStateRaw = nativeGet.call(localStorage, STRENGTH_STATE_KEY);
-    const backupRaw = nativeGet.call(localStorage, BACKUP_KEY);
-    const result = nativeClear.call(localStorage);
-    if (historyRaw) nativeSet.call(localStorage, STABLE_HISTORY_KEY, historyRaw);
-    if (strengthRaw) nativeSet.call(localStorage, STRENGTH_KEY, strengthRaw);
-    if (strengthStateRaw) nativeSet.call(localStorage, STRENGTH_STATE_KEY, strengthStateRaw);
-    if (backupRaw) nativeSet.call(localStorage, BACKUP_KEY, backupRaw);
-    console.warn("RepPilot hat Trainingsdaten bei localStorage.clear() automatisch erhalten.");
-    return result;
+    return nativeRemove(normalizedKey);
   };
 
   function resetLocalTrainingData() {
     destructiveWriteAllowed = true;
+    for(const key of ["draft","run-draft","reppilot-working-weights-v1","reppilot-battle-test-exercises-v1"]) nativeRemove(key);
     try {
-      for (const key of rawHistoryKeys()) nativeRemove.call(localStorage, key);
-      nativeRemove.call(localStorage, STABLE_HISTORY_KEY);
-      nativeRemove.call(localStorage, STRENGTH_KEY);
-      nativeRemove.call(localStorage, STRENGTH_STATE_KEY);
-      nativeRemove.call(localStorage, BACKUP_KEY);
-      SYNC_META_KEYS.forEach(key => nativeRemove.call(localStorage, key));
-      nativeSet.call(localStorage, RESET_AT_KEY, new Date().toISOString());
+      for (const key of rawHistoryKeys()) nativeRemove(key);
+      nativeRemove(STABLE_HISTORY_KEY);
+      nativeRemove(STRENGTH_KEY);
+      nativeRemove(STRENGTH_STATE_KEY);
+      nativeRemove(BACKUP_KEY);
+      SYNC_META_KEYS.forEach(key => nativeRemove(key));
+      nativeSet(RESET_AT_KEY, new Date().toISOString());
     } finally {
       destructiveWriteAllowed = false;
     }
@@ -267,9 +290,9 @@
 
   function snapshot() {
     return {
-      history: parseArray(nativeGet.call(localStorage, STABLE_HISTORY_KEY)),
-      strengthTests: parseArray(nativeGet.call(localStorage, STRENGTH_KEY)),
-      strengthState: parseObject(nativeGet.call(localStorage, STRENGTH_STATE_KEY)),
+      history: parseArray(nativeGet(STABLE_HISTORY_KEY)),
+      strengthTests: parseArray(nativeGet(STRENGTH_KEY)),
+      strengthState: parseObject(nativeGet(STRENGTH_STATE_KEY)),
       backup: readBackup()
     };
   }

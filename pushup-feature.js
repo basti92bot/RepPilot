@@ -14,7 +14,7 @@
         const w=Number(p?.weightKg||0);
         if(w)return w;
       }
-      const p=JSON.parse(localStorage.getItem("reppilot-user-profile")||"{}");
+      const p=JSON.parse(rpStore.getItem("reppilot-user-profile")||"{}");
       return Number(p?.weightKg||0);
     }catch{return 0}
   }
@@ -69,7 +69,7 @@
     if(max&&repsInput){
       let currentReps=0;
       try{currentReps=Number(current()?.sets?.[si]?.reps||0)}catch{}
-      repsInput.value=currentReps&&currentReps!==10?currentReps:"";
+      repsInput.value=current()?.sets?.[si]?.entered?currentReps:"";
       const fixed=document.getElementById("fixedReps");
       if(fixed)fixed.textContent="Bis Maximum";
     }
@@ -101,45 +101,6 @@
       baseRenderSet();
       applyPushupUi();
     };
-  }
-
-  const baseRenderRest=window.renderRest;
-  if(typeof baseRenderRest==="function"){
-    window.renderRest=function(){
-      baseRenderRest();
-      if(lastSet?.reps&&isMaxPushup(lastSet?.name)){
-        const summary=document.getElementById("restSetSummary");
-        if(summary){
-          if(isHomeWorkout())summary.textContent=`${lastSet.name}: Satz ${lastSet.no} erledigt · ${lastSet.reps} Wdh.`;
-          else summary.textContent=`${lastSet.name}: Satz ${lastSet.no} erledigt · ${kg(lastSet.weight)} kg × ${lastSet.reps}`;
-        }
-      }
-    };
-  }
-
-  const baseCompleteSet=window.completeSet;
-  if(typeof baseCompleteSet==="function"){
-    window.completeSet=function(){
-      const e=current();
-      if(!isMaxPushup(e?.name))return baseCompleteSet();
-
-      const repsInput=document.getElementById("rpPushupRepsInput");
-      const reps=Math.max(0,Math.floor(Number(repsInput?.value||0)));
-      if(!reps){repsInput?.focus();return;}
-
-      const s=e.sets[si];
-      const effective=isHomeWorkout()?0:roundHalf(bodyWeight()*PUSHUP_FACTOR);
-      s.weight=effective;
-      s.reps=reps;
-      s.done=true;
-      lastSet={name:e.name,no:si+1,weight:effective,reps};
-      if(si<e.sets.length-1){
-        e.sets[si+1].weight=effective;
-        beginRest({type:"set",index:si+1});
-      }else beginRest({type:"complete"});
-    };
-    const complete=document.getElementById("completeSetBtn");
-    if(complete)complete.onclick=window.completeSet;
   }
 
   function init(){

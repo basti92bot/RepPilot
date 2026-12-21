@@ -4,9 +4,9 @@
   let audioContext = null;
   let lastRestSecond = null;
 
-  const isEnabled = () => localStorage.getItem(SOUND_KEY) !== "0";
+  const isEnabled = () => rpStore.getItem(SOUND_KEY) !== "0";
   const setEnabled = value => {
-    localStorage.setItem(SOUND_KEY,value ? "1" : "0");
+    rpStore.setItem(SOUND_KEY,value ? "1" : "0");
     renderSettings();
   };
 

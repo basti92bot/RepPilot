@@ -8,11 +8,12 @@
   const clone=value=>JSON.parse(JSON.stringify(value));
 
   async function userId(){
+    if(!navigator.onLine && rpStore.owner)return rpStore.owner;
     const client=window.repPilotSupabase;
     if(!client?.auth?.getUser)throw new Error("Bitte zuerst bei RepPilot anmelden.");
     const result=await client.auth.getUser();
     const id=String(result?.data?.user?.id||"");
-    if(result?.error||!id||!/^[a-zA-Z0-9_-]{3,128}$/.test(id))throw new Error("Kein gültiger RepPilot-Benutzer angemeldet.");
+    if(result?.error||!id||id!==rpStore.owner||!/^[a-zA-Z0-9_-]{3,128}$/.test(id))throw new Error("Kein gültiger RepPilot-Benutzer angemeldet.");
     return id;
   }
 
