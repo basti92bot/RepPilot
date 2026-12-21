@@ -116,7 +116,7 @@ log("Bildwechsel, Ladefehler, veraltete Callbacks, doppelte Überschriften und B
   vm.runInContext(sw,swContext);
   let install; handlers.install({waitUntil:promise=>install=promise}); await install;
   assert.equal([...cached.keys()].filter(url=>url.includes("/assets/exercises/v"+spec.version+"/")||url.endsWith("/assets/exercises/v11.8.124/rope-triceps-pushdown.webp")||url.endsWith("/assets/exercises/v11.8.122/bulgarian-split-squat.webp")||url.includes("/assets/exercises/v11.8.134/")).length,47);
-  let response; handlers.fetch({request:{method:"GET",url:scope+files[0]},respondWith:promise=>response=promise});
+  let response; handlers.fetch({request:{method:"GET",url:scope+files[0],headers:new Headers(),mode:"cors"},respondWith:promise=>response=promise});
   assert.equal((await response).cached,true); assert.equal(fetches,0);
   log("Service Worker speichert alle 47 Workout-Bildreferenzen und nutzt vorhandene Bilder ohne erneuten Download");
   console.log("Übungsbilder-Test bestanden.");
