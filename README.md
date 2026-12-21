@@ -1,4 +1,14 @@
-# RepPilot v11.8.125
+# RepPilot v11.8.139
+
+## Stabilitätsupdate (21.12.2026)
+
+- Konsistente PWA-Version, dynamische Test-Version, Pull-Request-Tests.
+- Keine externen API-/Auth-Antworten im Cache; getrennte Offline-Seiten, nur RepPilot-Caches löschen.
+- Paginierter Cloud-Verlauf, Schutz vor Kontowechsel während des Abrufs.
+- Login-Fehlerbehandlung.
+- Offen: vollständige lokale Kontentrennung mit verlustfreier Migration, atomare/idempotente Cloud-Schreibvorgänge mit Retry-Queue, reale iPhone-Tests. Keine Datenbankänderungen.
+
+## Frühere Version 11.8.125
 
 ## Zuverlässige Gewichtsübernahme
 

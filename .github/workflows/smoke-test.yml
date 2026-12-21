@@ -3,6 +3,8 @@ name: RepPilot Smoke Test
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -19,6 +21,13 @@ jobs:
         run: node smoke-test.js
       - name: Run PWA reliability test
         run: node pwa-reliability-test.js
+      - name: Run architecture and feature regression tests
+        run: |
+          node architecture-test.js
+          node battle-feature-test.js
+          node exercise-images-test.js
+          node training-images-test.js
+          node stability-regression-test.js
       - name: Install browser test dependencies
         run: |
           npm install --no-audit --no-fund
@@ -36,4 +45,5 @@ jobs:
       - name: Run browser E2E
         run: node browser-e2e-test.mjs
       - name: Verify live GitHub Pages deployment
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: node live-deployment-test.mjs

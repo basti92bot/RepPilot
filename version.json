@@ -1,5 +1,5 @@
 {
-  "version": "11.8.138",
-  "releasedAt": "2026-10-30",
-  "notes": "iPhone-Fix: Pausen-Aktionsleiste wird an der tatsächlichen Position der Bottom-Navigation ausgerichtet. Konflikt zwischen CSS-Transform und Viewport-Korrektur behoben."
+  "version": "11.8.139",
+  "releasedAt": "2026-12-21",
+  "notes": "Stabilität: konsistente PWA-Version, sichere Cache-Grenzen, paginierter Cloud-Verlauf, Login-Fehlerbehandlung und automatisierte PR-Tests."
 }

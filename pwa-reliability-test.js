@@ -40,6 +40,7 @@ const versionChecks=[
   ["index Titel",index.includes(`RepPilot v${version}`)],
   ["install data-app-version",install.includes(`data-app-version="${version}"`)],
   ["manifest start_url",String(manifest.start_url||"").includes(version)],
+  ["manifest Icon-Versionen",manifest.icons.every(icon=>String(icon.src||"").includes(version))],
   ["Service Worker VERSION",sw.includes(`const VERSION="${version}"`)],
   ["Service Worker Cache",sw.includes(`const CACHE="reppilot-v${version.replace(/\./g,"-")}"`)],
   ["versionierter Service Worker in index",index.includes(`./sw.js?v=${version}`)],
@@ -127,10 +128,10 @@ for(const file of externalJsFiles){
 if(externalSwRegistrations===0)pass("Keine zweite Service-Worker-Registrierung in externen Scripts");
 else fail("Keine zweite Service-Worker-Registrierung in externen Scripts","gefunden: "+externalSwRegistrations);
 
-if(sw.includes('caches.match("./index.html")'))pass("Offline-Navigation hat index.html Fallback");
+if(sw.includes('"./index.html"')&&sw.includes("cache.match(fallback)"))pass("Offline-Navigation hat index.html Fallback");
 else fail("Offline-Navigation hat index.html Fallback");
 
-if(sw.includes("keys.filter(key=>key!==CACHE)")&&sw.includes("caches.delete(key)"))pass("Alte App-Caches werden geloescht");
+if(sw.includes('keys.filter(key=>key.startsWith("reppilot-v")&&key!==CACHE)')&&sw.includes("caches.delete(key)"))pass("Alte App-Caches werden geloescht");
 else fail("Alte App-Caches werden geloescht");
 
 if(sw.includes("Promise.allSettled(ASSETS.map(asset=>cache.add(asset)))")){
