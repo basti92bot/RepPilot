@@ -576,7 +576,8 @@ try {
 
   // Cache cleanup on fresh SW activation
   await page.evaluate(async()=>{
-    await caches.open("reppilot-old-test-cache");
+    await caches.open("reppilot-v11-8-138");
+    await caches.open("unrelated-app-cache");
     const regs=await navigator.serviceWorker.getRegistrations();
     await Promise.all(regs.map(r=>r.unregister()));
     const reg=await navigator.serviceWorker.register("./sw.js?v=12.0.1&reinstall=1",{updateViaCache:"none"});
@@ -589,7 +590,8 @@ try {
     }
   });
   const cacheKeysAfter=await page.evaluate(()=>caches.keys());
-  check(!cacheKeysAfter.includes("reppilot-old-test-cache"),"Aktivierung löscht alte PWA-Caches",cacheKeysAfter.join(","));
+  check(!cacheKeysAfter.includes("reppilot-v11-8-138"),"Aktivierung löscht alte PWA-Caches",cacheKeysAfter.join(","));
+  check(cacheKeysAfter.includes("unrelated-app-cache"),"Fremde App-Caches bleiben erhalten");
   check(cacheKeysAfter.includes(CACHE),"Aktueller Cache bleibt nach Bereinigung erhalten");
 
   // General browser errors
