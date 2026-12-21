@@ -29,7 +29,7 @@ vm.runInContext(read("training-hub-feature.js"),ctx);
 callbacks.at(-1)();
 const api=ctx.window.RepPilotTrainingImages,hub=ctx.window.RepPilotTrainingHub;
 const inventory=JSON.parse(read("training-image-manifest.json"));
-assert.match(api.version,/^11\.8\.\d+$/);
+assert.equal(api.version,"12.0.2");
 assert.equal(inventory.version,api.version);
 assert.equal(hub.runnerExercises.length,8);
 assert.equal(hub.skiExercises.length,10);

@@ -1,6 +1,6 @@
 {
-  "version": "11.8.120",
-  "date": "2026-09-04",
+  "version": "12.0.2",
+  "date": "2026-12-21",
   "assets": [
     {
       "id": "abdominal-crunch-machine",
@@ -112,14 +112,14 @@
     },
     {
       "id": "dead-bug",
-      "file": "assets/exercises/v11.8.120/dead-bug.webp",
-      "origin": "original",
+      "file": "assets/exercises/v12.0.2/dead-bug.webp",
+      "origin": "generated",
       "width": 1254,
       "height": 1254,
       "cropBottom": 0,
-      "bytes": 875432,
-      "sha256": "74b2d87546664c8f756d792870cb7805bf43191484f404bd155a4aa4df12dc52",
-      "sourcePngSha256": "849b8172992be48df8e004a868f6489fa63d25b6567f70b85dc5d2fe29c3c8d4",
+      "bytes": 810686,
+      "sha256": "d2defe34e15b64a4bb8427c2d7e86ca6f309cfc4ef2687dc5e2c5d09dac1cc16",
+      "sourcePngSha256": "5f661c887c45aa03389466b96b38980f765758067a46f750e54d4f321f09dd04",
       "losslessPixelComparison": "0 differing pixels"
     },
     {
@@ -160,14 +160,14 @@
     },
     {
       "id": "glute-bridge-march",
-      "file": "assets/exercises/v11.8.120/glute-bridge-march.webp",
+      "file": "assets/exercises/v12.0.2/glute-bridge-march.webp",
       "origin": "generated",
       "width": 1254,
       "height": 1254,
       "cropBottom": 0,
-      "bytes": 995438,
-      "sha256": "d37b6b6a9eb75c5356d6e2dcec05c4c2e2a05463e2cb404876dc9dd432e1bed4",
-      "sourcePngSha256": "0fe7a1c883e1fb26abff091855c3730035b16f7643fb952027a24b853ebcefc1",
+      "bytes": 907480,
+      "sha256": "6f17e66e8dff2c2d712030960a0c7e84e59177ddcb1ffdd1df09ddc687ca2e02",
+      "sourcePngSha256": "adf8886bfacc5ead3786e5be5306b6a7db426ed5ca055c87a83c9da066e95b9a",
       "losslessPixelComparison": "0 differing pixels"
     },
     {
@@ -448,14 +448,14 @@
     },
     {
       "id": "single-arm-cable-lateral-raise",
-      "file": "assets/exercises/v11.8.120/single-arm-cable-lateral-raise.webp",
+      "file": "assets/exercises/v12.0.2/single-arm-cable-lateral-raise.webp",
       "origin": "generated",
       "width": 1254,
       "height": 1254,
       "cropBottom": 0,
-      "bytes": 1111284,
-      "sha256": "69241783a4f8fc22fac40b4c7a4fe8b733792cbfe277f48485298d407a09c2ab",
-      "sourcePngSha256": "9805b671f361dcf61866b7270e9b2cbd03e26b0cde23ce87769c14dcdc4c1fbb",
+      "bytes": 812834,
+      "sha256": "8363cca0d60e4cf83a5a99d9192ee91038ad7bf46748625a12cca44e653d85b9",
+      "sourcePngSha256": "bd74ce934f444a521aacafb0d307092771a907f3ddf9f9eaa54996a3788517bd",
       "losslessPixelComparison": "0 differing pixels"
     },
     {
@@ -516,6 +516,42 @@
       "bytes": 1130562,
       "sha256": "5c3580f2ad12e5d92136de4adfb75a9631adee513934cd8ba409ef577c970a45",
       "sourcePngSha256": "d82881f203e33596662325de18ded18885c9b37aa98f8b198abb1abe0c29c666",
+      "losslessPixelComparison": "0 differing pixels"
+    },
+    {
+      "id": "hack-squat",
+      "file": "assets/exercises/v12.0.2/hack-squat.webp",
+      "origin": "generated",
+      "width": 1254,
+      "height": 1254,
+      "cropBottom": 0,
+      "bytes": 869956,
+      "sha256": "2e9abc81e692173ea9be77dea94b06e1ac6183775d3172b3f345f3bafab7a40a",
+      "sourcePngSha256": "16dc914e8ecf86243aea9496ba77cbe27621d010a970dbbf6c62d576d515c6de",
+      "losslessPixelComparison": "0 differing pixels"
+    },
+    {
+      "id": "hip-abductor-machine",
+      "file": "assets/exercises/v12.0.2/hip-abductor-machine.webp",
+      "origin": "generated",
+      "width": 1254,
+      "height": 1254,
+      "cropBottom": 0,
+      "bytes": 967708,
+      "sha256": "6c928b1ece611bbec92aba32e184f9486039d1d50b5c6ac5496e9048d3e3db3e",
+      "sourcePngSha256": "ff346b06afedc6779868a58197f70ab680eab81d8aa56ee66fab534fd7926677",
+      "losslessPixelComparison": "0 differing pixels"
+    },
+    {
+      "id": "hip-adductor-machine",
+      "file": "assets/exercises/v12.0.2/hip-adductor-machine.webp",
+      "origin": "generated",
+      "width": 1254,
+      "height": 1254,
+      "cropBottom": 0,
+      "bytes": 1003558,
+      "sha256": "92a208a66cf0c957a4016406e403107a9ada836e37d2ee0abefffa2169e4a0ae",
+      "sourcePngSha256": "7ad7ce13dc688d30084d85cd4d9d76b89a4201bbc0a7aa9c8efd55956176c4aa",
       "losslessPixelComparison": "0 differing pixels"
     }
   ]

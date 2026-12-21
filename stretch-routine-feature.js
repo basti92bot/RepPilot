@@ -4,23 +4,20 @@
   const baseArt = typeof stretchArt === "function" ? stretchArt : (() => "");
   let phase = "left";
 
-  const backSvg = (label, mode) => `<svg viewBox="0 0 220 180" role="img" aria-hidden="true">
-    <rect width="220" height="180" rx="18" fill="#f8fafc"/>
-    <circle cx="92" cy="48" r="13" fill="#d9a07b"/>
-    <path d="M80 60 Q92 56 104 61 L115 92 Q103 102 84 98 L72 69 Z" fill="#1f2937"/>
-    <path d="M76 70 L38 83" stroke="#d9a07b" stroke-width="10" stroke-linecap="round"/>
-    <path d="M38 83 L64 106" stroke="#d9a07b" stroke-width="10" stroke-linecap="round"/>
-    <path d="M103 73 L129 90" stroke="#d9a07b" stroke-width="10" stroke-linecap="round"/>
-    <path d="M88 96 L57 145" stroke="#94a3b8" stroke-width="14" stroke-linecap="round"/>
-    <path d="M108 94 L142 143" stroke="#94a3b8" stroke-width="14" stroke-linecap="round"/>
-    ${mode === "upper" ? '<path d="M52 103 L103 89" stroke="#f59e0b" stroke-width="12" stroke-linecap="round" opacity=".8"/>' : '<path d="M94 101 C112 111 131 118 149 118" fill="none" stroke="#f59e0b" stroke-width="12" stroke-linecap="round" opacity=".8"/>'}
-    <text x="18" y="24" font-size="15" font-weight="800" fill="#475569">${label}</text>
-  </svg>`;
+  const SPRITE="./stretch-anatomy-v11.7.2.png?v=11.8.30";
+  const POS={calf:[0,0],quad:[1,0],hamstring:[0,1],hip:[1,1],chest:[1,2],plantar:[0,3],ankle:[1,3]};
+  const img=(src,alt)=>`<img src="${src}" alt="${alt}" style="display:block;width:100%;height:100%;object-fit:contain">`;
+  const sprite=type=>{
+    const p=POS[type];
+    if(!p)return "";
+    const [c,r]=p;
+    return `<span style="position:relative;display:block;width:100%;height:100%;overflow:hidden"><img src="${SPRITE}" alt="" aria-hidden="true" style="position:absolute;max-width:none;width:200%;height:auto;left:${c?-100:0}%;top:${-100*r}%"></span>`;
+  };
 
-  stretchArt = type => {
-    if (type === "upper-back") return backSvg("Oberer Rücken", "upper");
-    if (type === "lower-back") return backSvg("Unterer Rücken", "lower");
-    return baseArt(type);
+  const poses={glute:"Gesäß in Rückenlage","upper-back":"Oberer Rücken im Vierfüßlerstand","lower-back":"Unterer Rücken in Rückenlage"};
+  stretchArt=type=>{
+    if(Object.hasOwn(poses,type))return img("./assets/exercises/v12.0.2/stretch-"+type+".webp",poses[type]);
+    return POS[type]?sprite(type):baseArt(type);
   };
 
   const setData = () => {

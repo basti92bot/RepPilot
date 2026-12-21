@@ -1,0 +1,41 @@
+{
+  "version": "12.0.2",
+  "assets": [
+    {
+      "id": "stretch-glute",
+      "file": "assets/exercises/v12.0.2/stretch-glute.webp",
+      "origin": "generated",
+      "width": 1448,
+      "height": 1086,
+      "cropBottom": 0,
+      "bytes": 870748,
+      "sha256": "a8bac0ad8136e3b59eca2bd85ad20a2b78adee5633e4e44beeeffd27d5199e5f",
+      "sourcePngSha256": "2dafc2af11e44cf94fb30668df5df9fca1efc56282a4656a20900f3e43233fb3",
+      "losslessPixelComparison": "0 differing pixels"
+    },
+    {
+      "id": "stretch-lower-back",
+      "file": "assets/exercises/v12.0.2/stretch-lower-back.webp",
+      "origin": "generated",
+      "width": 1448,
+      "height": 1086,
+      "cropBottom": 0,
+      "bytes": 743400,
+      "sha256": "05a80420a8ac72eedf3b537a1ee14507f0c8e83e1b6c688c11a3cff9e3a534cb",
+      "sourcePngSha256": "88ad160f58db67cba9e33ffdf4f403220d80d85c813194148cf67d6f37276f8d",
+      "losslessPixelComparison": "0 differing pixels"
+    },
+    {
+      "id": "stretch-upper-back",
+      "file": "assets/exercises/v12.0.2/stretch-upper-back.webp",
+      "origin": "generated",
+      "width": 1448,
+      "height": 1086,
+      "cropBottom": 0,
+      "bytes": 786980,
+      "sha256": "671121be77a3652109dab69edbfba1212af2d32246700a275afe2637d5e95871",
+      "sourcePngSha256": "f114a571e3e92f3ad6c23569d15440610490ab8cc5eff2ca8a0897e95fc21ec2",
+      "losslessPixelComparison": "0 differing pixels"
+    }
+  ]
+}

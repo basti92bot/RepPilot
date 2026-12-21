@@ -8,3 +8,9 @@
 #draftError{color:#a12722;background:white;padding:10px}
 #rpImport{margin:0 0 14px}
 [hidden]{display:none!important}
+
+#repPilotExerciseImageCard[data-exercise="Tempo-Kniebeugen"]::after,
+.repPilotTrainingImage[data-exercise="Tempo-Kniebeugen"]::after{
+  content:"3 Sekunden absenken · kurz halten";
+  display:block;text-align:center;padding:8px 4px 12px;color:#344154;font-size:14px;font-weight:700
+}

@@ -92,7 +92,7 @@
     "ex-wadenheben",
     "Wadenheben",
     "legs",
-    "free_weights"
+    "machine"
   ],
   [
     "ex-brustpresse",

@@ -1,6 +1,6 @@
 {
-  "version": "11.8.125",
-  "date": "2026-09-04",
+  "version": "12.0.2",
+  "date": "2026-12-21",
   "assets": [
     {
       "id": "bulgarian-split-squat",
@@ -135,16 +135,16 @@
       "losslessPixelComparison": "0 differing pixels"
     },
     {
-      "bytes": 874176,
-      "cropBottom": 0,
-      "file": "assets/exercises/v11.8.122/slow-step-down.webp",
-      "height": 1254,
       "id": "slow-step-down",
-      "losslessPixelComparison": "0 differing pixels",
+      "file": "assets/exercises/v12.0.2/slow-step-down.webp",
       "origin": "generated",
-      "sha256": "9cf35e906a096adf18363c55976c73bac0beb25607dbeabaaff9f1f74e2a1233",
-      "sourcePngSha256": "1a0ef2bb919ac80b080a16a07f9300a3c970ef1b8b4fac8379cec91974b024eb",
-      "width": 1254
+      "width": 1254,
+      "height": 1254,
+      "cropBottom": 0,
+      "bytes": 962762,
+      "sha256": "e7091bc42d590750f71b062a952ad0c128613532b1b9a80755d159edac96471c",
+      "sourcePngSha256": "fe71d980dca7ad0ac2ce05783b67aef0c188bc3c76906bfe3c52cca7f0989d7d",
+      "losslessPixelComparison": "0 differing pixels"
     },
     {
       "bytes": 974464,

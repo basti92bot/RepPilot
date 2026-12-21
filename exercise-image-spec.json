@@ -1,10 +1,10 @@
 {
-  "version": "11.8.120",
-  "date": "2026-09-04",
+  "version": "12.0.2",
+  "date": "2026-12-21",
   "width": 1254,
   "height": 1254,
   "format": "lossless WebP, no resizing",
-  "sourcePackage": "RepPilot-Uebungsbilder-2026-09-04.zip",
+  "sourcePackage": "RepPilot originals with 12.0.2 artwork",
   "mappings": {
     "Bauch Rotation": "kneeling-torso-rotation-machine",
     "Beinbeuger": "leg-curl",
@@ -49,7 +49,10 @@
     "Überkopf-Trizepsstrecken am Kabelzug": "overhead-cable-triceps-extension",
     "Unterarmstütz": "forearm-plank",
     "Wadenheben": "machine-calf-raise",
-    "Y-T-Heben in Bauchlage": "prone-y-t-raise"
+    "Y-T-Heben in Bauchlage": "prone-y-t-raise",
+    "Hack Squat": "hack-squat",
+    "Abduktoren": "hip-abductor-machine",
+    "Adduktoren": "hip-adductor-machine"
   },
   "contextOverrides": {
     "home-*": {

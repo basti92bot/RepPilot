@@ -1,14 +1,17 @@
 (() => {
-  const VERSION = "11.8.120";
+  const VERSION = "12.0.2";
   const BASE = "./assets/exercises/v11.8.120/";
   const ASSET_OVERRIDES = Object.freeze({
     "rope-triceps-pushdown": "./assets/exercises/v11.8.124/rope-triceps-pushdown.webp",
     "bulgarian-split-squat": "./assets/exercises/v11.8.122/bulgarian-split-squat.webp",
-    "hack-squat": "./assets/exercises/v11.8.134/hack-squat.svg",
-    "hip-abductor-machine": "./assets/exercises/v11.8.134/hip-abductor-machine.svg",
-    "hip-adductor-machine": "./assets/exercises/v11.8.134/hip-adductor-machine.svg"
+    "hack-squat": "./assets/exercises/v12.0.2/hack-squat.webp",
+    "hip-abductor-machine": "./assets/exercises/v12.0.2/hip-abductor-machine.webp",
+    "hip-adductor-machine": "./assets/exercises/v12.0.2/hip-adductor-machine.webp",
+    "dead-bug": "./assets/exercises/v12.0.2/dead-bug.webp",
+    "glute-bridge-march": "./assets/exercises/v12.0.2/glute-bridge-march.webp",
+    "single-arm-cable-lateral-raise": "./assets/exercises/v12.0.2/single-arm-cable-lateral-raise.webp"
   });
-  const SOURCE_SERIES = "RepPilot originals 2026-09-02 + matching additions 2026-09-04";
+  const SOURCE_SERIES = "RepPilot originals 2026-09-02 + matching additions 2026-09-04 and 2026-12-21";
   const WIDTH = 1254;
   const HEIGHT = 1254;
 
@@ -32,7 +35,7 @@
     "Adduktoren": art("hip-adductor-machine", "generated"),
     "Brustpresse": art("chest-press", "original", 197),
     "Crunch-Maschine": art("abdominal-crunch-machine", "original", 204),
-    "Diagonales Arm-Bein-Strecken": art("dead-bug", "original"),
+    "Diagonales Arm-Bein-Strecken": art("dead-bug", "generated"),
     "Diagonales Arm-Bein-Strecken im Vierfüßlerstand": art("bird-dog", "original"),
     "Einarmiger Trizeps am Kabelzug": art("single-arm-cross-body-triceps-extension", "generated"),
     "Einbeiniges Hüftheben": art("single-leg-glute-bridge", "generated"),

@@ -1,6 +1,7 @@
 (() => {
-  const VERSION = "11.8.125";
+  const VERSION = "12.0.2";
   const BASE = "./assets/exercises/v11.8.122/";
+  const fileFor = id => (id==="slow-step-down"?"./assets/exercises/v12.0.2/":BASE)+id+".webp";
   const MAP = Object.freeze({
   "Fußgewölbe aktivieren": "short-foot",
   "Knie-zur-Wand Mobilität": "knee-to-wall",
@@ -23,7 +24,7 @@
 
   function resolve(name, context = "") {
     const id = MAP[name];
-    if (id) return {id, src:BASE + id + ".webp", width:1254, height:1254, cropBottom:0};
+    if (id) return {id, src:fileFor(id), width:1254, height:1254, cropBottom:0};
     const entry = window.RepPilotExerciseImages?.resolve(name, context);
     if (!entry) return null;
     return {...entry, src:window.RepPilotExerciseImages.assetUrl(entry)};
@@ -49,7 +50,7 @@
   }
 
   function assetFiles() {
-    return [...new Set(Object.values(MAP))].map(id => BASE + id + ".webp");
+    return [...new Set(Object.values(MAP))].map(fileFor);
   }
 
   function audit() {
